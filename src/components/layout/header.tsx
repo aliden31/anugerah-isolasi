@@ -3,8 +3,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { PanelLeft, Settings, LogOut } from "lucide-react";
-import Image from "next/image";
+import { PanelLeft, Settings, LogOut, User } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,13 +14,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { signOut } from "@/lib/firebase";
 import type { AppUser } from "@/lib/data";
 import { SidebarNav } from "./sidebar-nav";
-
-const avatar = PlaceHolderImages.find((img) => img.id === "user-avatar");
 
 export function Header({ userRole }: { userRole?: AppUser["role"] }) {
   return (
@@ -48,16 +44,7 @@ export function Header({ userRole }: { userRole?: AppUser["role"] }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="secondary" size="icon" className="rounded-full">
-            {avatar && (
-              <Image
-                src={avatar.imageUrl}
-                width={40}
-                height={40}
-                alt={avatar.description}
-                data-ai-hint={avatar.imageHint}
-                className="overflow-hidden rounded-full"
-              />
-            )}
+            <User className="h-5 w-5" />
             <span className="sr-only">Buka menu pengguna</span>
           </Button>
         </DropdownMenuTrigger>
