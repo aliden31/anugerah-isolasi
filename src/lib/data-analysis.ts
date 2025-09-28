@@ -1,3 +1,4 @@
+
 import type { Sale } from './data';
 import { format, subDays } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -43,4 +44,25 @@ export const getSalesByDateRange = (sales: Sale[], days: number) => {
       const name = format(date, 'eee', { locale: id });
       return { name, total: dateTotals[name] || 0 };
   });
+};
+
+
+/**
+ * Aggregates sales data by product item.
+ * @param sales - An array of Sale objects.
+ * @returns An array of objects with 'name' (product name) and 'total' (quantity sold).
+ */
+export const getSalesByItem = (sales: Sale[]) => {
+    const salesByItem: { [key: string]: number } = {};
+    sales.forEach(sale => {
+      sale.items.forEach(item => {
+        if (salesByItem[item.productName]) {
+            salesByItem[item.productName] += item.quantity;
+        } else {
+            salesByItem[item.productName] = item.quantity;
+        }
+      });
+    });
+
+    return Object.entries(salesByItem).map(([name, total]) => ({ name, total }));
 };
