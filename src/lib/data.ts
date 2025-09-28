@@ -35,6 +35,7 @@ export type Expense = {
     name: string;
     amount: number;
     date: Date;
+    createdAt: Date;
 };
 
 export type Customer = {
