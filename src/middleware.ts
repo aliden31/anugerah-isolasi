@@ -1,6 +1,9 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/firebase-admin';
 
+// This is required to use 'firebase-admin' in middleware
+export const runtime = 'nodejs';
+
 // TODO: Add any routes that should be accessible without authentication
 const PUBLIC_ROUTES = ['/login', '/register'];
 
