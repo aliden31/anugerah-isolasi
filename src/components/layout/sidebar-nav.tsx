@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -7,7 +8,6 @@ import {
   ShoppingCart,
   LayoutDashboard,
   Settings,
-  CreditCard,
   Undo2,
   Zap,
   Users,
@@ -90,7 +90,7 @@ export function SidebarNav({ userRole, className }: { userRole?: AppUser['role']
               <AccordionItem value={item.href} key={item.href} className="border-none">
                 <AccordionTrigger className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary hover:no-underline",
-                  pathname.startsWith(item.href) && "text-primary"
+                  pathname.startsWith(item.href) && "text-primary bg-muted"
                 )}>
                   <item.icon className="h-4 w-4" />
                   {item.label}
