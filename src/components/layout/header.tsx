@@ -132,7 +132,7 @@ export function Header({ userRole }: { userRole?: AppUser['role'] }) {
             </BreadcrumbLink>
           </BreadcrumbItem>
           {currentPath.length > 0 && currentPath[0] !== "" && <BreadcrumbSeparator />}
-          {currentPath.length > 0 && currentPath[0] !== "" && (
+          {currentPath.length.length > 0 && currentPath[0] !== "" && (
              <BreadcrumbItem>
                 <BreadcrumbPage>{pageTitle}</BreadcrumbPage>
              </BreadcrumbItem>
