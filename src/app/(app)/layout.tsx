@@ -1,10 +1,9 @@
 
 "use client";
 
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { SidebarNav } from "@/components/layout/sidebar-nav";
-import { Header } from "@/components/layout/header";
 import { AuthProvider, useAuth } from "@/components/auth-provider";
+import { Header } from "@/components/layout/header";
+import { SidebarNav } from "@/components/layout/sidebar-nav";
 import type { AppUser } from "@/lib/data";
 
 function AppContent({ children }: { children: React.ReactNode }) {
