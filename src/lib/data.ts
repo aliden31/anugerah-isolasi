@@ -46,6 +46,15 @@ export type Customer = {
   createdAt: Date;
 };
 
+export type Supplier = {
+  id: string;
+  name: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  createdAt: Date;
+};
+
 export type AppUser = {
   uid: string;
   name: string;

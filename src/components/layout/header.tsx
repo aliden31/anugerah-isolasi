@@ -17,6 +17,7 @@ import {
   History,
   LogOut,
   Book,
+  Truck,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -50,6 +51,7 @@ const allNavItems = [
     { href: "/sales-history", label: "Riwayat Penjualan", icon: History, roles: ["Admin", "Akuntan"] },
     { href: "/products", label: "Produk", icon: Package, roles: ["Admin", "Akuntan"] },
     { href: "/customers", label: "Pelanggan", icon: Users, roles: ["Admin", "Kasir"] },
+    { href: "/suppliers", label: "Supplier", icon: Truck, roles: ["Admin", "Akuntan"] },
     { href: "/purchases", label: "Pembelian", icon: ShoppingBasket, roles: ["Admin", "Akuntan"] },
     { href: "/expenses", label: "Pengeluaran", icon: CreditCard, roles: ["Admin", "Akuntan"] },
     { href: "/chart-of-accounts", label: "Bagan Akun", icon: Book, roles: ["Admin", "Akuntan"] },
