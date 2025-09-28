@@ -65,6 +65,16 @@ export type Return = {
   totalRefund: number;
 }
 
+export type FlashSale = {
+    id: string;
+    productId: string;
+    productName: string;
+    discountPrice: number;
+    startDate: Date;
+    endDate: Date;
+    createdAt: Date;
+}
+
 
 export type Expense = {
     id: string;
