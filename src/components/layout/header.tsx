@@ -3,11 +3,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  PanelLeft,
-  Settings,
-  LogOut,
-} from "lucide-react";
+import { PanelLeft, Settings, LogOut } from "lucide-react";
 import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
@@ -25,43 +21,30 @@ import { signOut } from "@/lib/firebase";
 import type { AppUser } from "@/lib/data";
 import { SidebarNav } from "./sidebar-nav";
 
-
 const avatar = PlaceHolderImages.find((img) => img.id === "user-avatar");
 
-export function Header({ userRole }: { userRole?: AppUser['role'] }) {
-
+export function Header({ userRole }: { userRole?: AppUser["role"] }) {
   return (
-    <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
       <Sheet>
         <SheetTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            className="shrink-0 md:hidden"
-          >
+          <Button size="icon" variant="outline" className="sm:hidden">
             <PanelLeft className="h-5 w-5" />
-            <span className="sr-only">Toggle navigation menu</span>
+            <span className="sr-only">Toggle Menu</span>
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="flex flex-col p-0">
-           <SheetHeader className="p-4">
-            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
-          </SheetHeader>
-          <SidebarNav userRole={userRole} />
+        <SheetContent side="left" className="sm:max-w-xs p-0">
+           <SidebarNav userRole={userRole} className="p-4" />
         </SheetContent>
       </Sheet>
 
       <div className="w-full flex-1">
-        {/* Breadcrumb can go here if needed, or other header items */}
+        {/* Breadcrumb can go here */}
       </div>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="secondary"
-            size="icon"
-            className="rounded-full"
-          >
+          <Button variant="secondary" size="icon" className="rounded-full">
             {avatar && (
               <Image
                 src={avatar.imageUrl}
@@ -78,12 +61,12 @@ export function Header({ userRole }: { userRole?: AppUser['role'] }) {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {userRole === 'Admin' && (
+          {userRole === "Admin" && (
             <DropdownMenuItem asChild>
-                <Link href="/settings">
-                    <Settings className="mr-2 h-4 w-4" />
-                    Settings
-                </Link>
+              <Link href="/settings">
+                <Settings className="mr-2 h-4 w-4" />
+                Settings
+              </Link>
             </DropdownMenuItem>
           )}
           <DropdownMenuItem>Support</DropdownMenuItem>
