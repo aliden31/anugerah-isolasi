@@ -2,6 +2,9 @@
 export type Product = {
   id: string;
   name: string;
+  sku?: string;
+  category?: string;
+  subcategory?: string;
   stock: number;
   purchasePrice: number;
   sellingPrice: number;

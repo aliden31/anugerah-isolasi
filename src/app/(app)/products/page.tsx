@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { PlusCircle, MoreHorizontal, File, Trash2, Edit } from "lucide-react";
+import { PlusCircle, MoreHorizontal, File, Trash2, Edit, Upload } from "lucide-react";
 import { db } from "@/lib/firebase";
 import {
   collection,
@@ -11,7 +11,9 @@ import {
   deleteDoc,
   doc,
   serverTimestamp,
+  writeBatch,
 } from "firebase/firestore";
+import * as XLSX from "xlsx";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -46,7 +48,6 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogFooter,
-  DialogClose,
 } from "@/components/ui/dialog";
 import {
     AlertDialog,
@@ -57,8 +58,7 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-    AlertDialogTrigger,
-  } from "@/components/ui/alert-dialog"
+} from "@/components/ui/alert-dialog"
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -70,10 +70,14 @@ type ProductFormData = Omit<Product, "id" | "createdAt">;
 export default function ProductsPage() {
   const [products, setProducts] = React.useState<Product[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
-  const [isDialogOpen, setIsDialogOpen] = React.useState(false);
+  const [isAddEditDialogOpen, setIsAddEditDialogOpen] = React.useState(false);
+  const [isImportDialogOpen, setIsImportDialogOpen] = React.useState(false);
   const [editingProduct, setEditingProduct] = React.useState<Product | null>(null);
   const [formData, setFormData] = React.useState<ProductFormData>({
     name: "",
+    sku: "",
+    category: "",
+    subcategory: "",
     stock: 0,
     purchasePrice: 0,
     sellingPrice: 0,
@@ -87,9 +91,9 @@ export default function ProductsPage() {
       const productsData = querySnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
-        createdAt: doc.data().createdAt.toDate(),
+        createdAt: doc.data().createdAt?.toDate(),
       })) as Product[];
-      setProducts(productsData);
+      setProducts(productsData.sort((a,b) => (a.name > b.name) ? 1 : -1));
     } catch (error) {
       console.error("Error fetching products:", error);
       toast({
@@ -110,7 +114,7 @@ export default function ProductsPage() {
     const { id, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [id]: id === 'name' ? value : Number(value),
+      [id]: ['name', 'sku', 'category', 'subcategory'].includes(id) ? value : Number(value),
     }));
   };
 
@@ -143,7 +147,7 @@ export default function ProductsPage() {
         });
       }
       await fetchProducts();
-      setIsDialogOpen(false);
+      setIsAddEditDialogOpen(false);
       setEditingProduct(null);
     } catch (error) {
       console.error("Error saving product:", error);
@@ -154,22 +158,74 @@ export default function ProductsPage() {
       });
     }
   };
+  
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const data = new Uint8Array(e.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const json = XLSX.utils.sheet_to_json(worksheet) as any[];
+
+        const batch = writeBatch(db);
+        json.forEach(row => {
+          const productData: Partial<ProductFormData> = {
+            name: row['Nama Produk'],
+            sku: row['SKU Gudang'],
+            category: row['Kategori'],
+            subcategory: row['Sub-Kategori'],
+            purchasePrice: Number(row['Harga Modal']),
+            sellingPrice: Number(row['Harga Jual']),
+            stock: Number(row['Stok']),
+          };
+          const docRef = doc(collection(db, "products"));
+          batch.set(docRef, {...productData, createdAt: serverTimestamp()});
+        });
+        
+        await batch.commit();
+
+        toast({
+          title: "Sukses",
+          description: "Produk berhasil diimpor dari file Excel.",
+        });
+        fetchProducts();
+        setIsImportDialogOpen(false);
+      } catch (error) {
+        console.error("Error importing products:", error);
+        toast({
+          title: "Error Impor",
+          description: "Gagal mengimpor produk. Pastikan format file benar.",
+          variant: "destructive",
+        });
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
 
   const openAddDialog = () => {
     setEditingProduct(null);
-    setFormData({ name: "", stock: 0, purchasePrice: 0, sellingPrice: 0 });
-    setIsDialogOpen(true);
+    setFormData({ name: "", sku: "", category: "", subcategory: "", stock: 0, purchasePrice: 0, sellingPrice: 0 });
+    setIsAddEditDialogOpen(true);
   };
 
   const openEditDialog = (product: Product) => {
     setEditingProduct(product);
     setFormData({
       name: product.name,
+      sku: product.sku || "",
+      category: product.category || "",
+      subcategory: product.subcategory || "",
       stock: product.stock,
       purchasePrice: product.purchasePrice,
       sellingPrice: product.sellingPrice,
     });
-    setIsDialogOpen(true);
+    setIsAddEditDialogOpen(true);
   };
   
   const handleDeleteProduct = async (productId: string) => {
@@ -202,13 +258,34 @@ export default function ProductsPage() {
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
+             <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" variant="outline" className="h-8 gap-1">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                    Import
+                  </span>
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Impor Produk dari Excel</DialogTitle>
+                  <DialogDescription>
+                    Pilih file Excel (.xlsx) untuk mengimpor data produk secara massal. Pastikan kolom sesuai dengan template: Nama Produk, SKU Gudang, Kategori, Sub-Kategori, Harga Modal, Harga Jual, Stok.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <Input id="excel-file" type="file" accept=".xlsx, .xls" onChange={handleFileUpload} />
+                </div>
+              </DialogContent>
+            </Dialog>
             <Button size="sm" variant="outline" className="h-8 gap-1">
               <File className="h-3.5 w-3.5" />
               <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
                 Export
               </span>
             </Button>
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <Dialog open={isAddEditDialogOpen} onOpenChange={setIsAddEditDialogOpen}>
               <DialogTrigger asChild>
                 <Button size="sm" className="h-8 gap-1" onClick={openAddDialog}>
                   <PlusCircle className="h-3.5 w-3.5" />
@@ -226,27 +303,31 @@ export default function ProductsPage() {
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="name" className="text-right">
-                      Nama
-                    </Label>
+                    <Label htmlFor="name" className="text-right">Nama</Label>
                     <Input id="name" value={formData.name} onChange={handleInputChange} className="col-span-3" />
                   </div>
+                   <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="sku" className="text-right">SKU</Label>
+                    <Input id="sku" value={formData.sku} onChange={handleInputChange} className="col-span-3" />
+                  </div>
+                   <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="category" className="text-right">Kategori</Label>
+                    <Input id="category" value={formData.category} onChange={handleInputChange} className="col-span-3" />
+                  </div>
+                   <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="subcategory" className="text-right">Sub-Kategori</Label>
+                    <Input id="subcategory" value={formData.subcategory} onChange={handleInputChange} className="col-span-3" />
+                  </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="stock" className="text-right">
-                      Stok
-                    </Label>
+                    <Label htmlFor="stock" className="text-right">Stok</Label>
                     <Input id="stock" type="number" value={formData.stock} onChange={handleInputChange} className="col-span-3" />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="purchasePrice" className="text-right">
-                      Harga Modal
-                    </Label>
+                    <Label htmlFor="purchasePrice" className="text-right">Harga Modal</Label>
                     <Input id="purchasePrice" type="number" value={formData.purchasePrice} onChange={handleInputChange} className="col-span-3" />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="sellingPrice" className="text-right">
-                      Harga Jual
-                    </Label>
+                    <Label htmlFor="sellingPrice" className="text-right">Harga Jual</Label>
                     <Input id="sellingPrice" type="number" value={formData.sellingPrice} onChange={handleInputChange} className="col-span-3" />
                   </div>
                 </div>
@@ -263,8 +344,9 @@ export default function ProductsPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Nama Produk</TableHead>
+              <TableHead>SKU</TableHead>
+              <TableHead>Kategori</TableHead>
               <TableHead>Stok</TableHead>
-              <TableHead>Harga Modal</TableHead>
               <TableHead>Harga Jual</TableHead>
               <TableHead>
                 <span className="sr-only">Actions</span>
@@ -279,6 +361,7 @@ export default function ProductsPage() {
                   <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
                   <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                 </TableRow>
               ))
@@ -286,8 +369,9 @@ export default function ProductsPage() {
               products.map((product) => (
                 <TableRow key={product.id}>
                   <TableCell className="font-medium">{product.name}</TableCell>
+                  <TableCell>{product.sku || '-'}</TableCell>
+                  <TableCell>{product.category || '-'}</TableCell>
                   <TableCell>{product.stock}</TableCell>
-                  <TableCell>Rp {product.purchasePrice.toLocaleString("id-ID")}</TableCell>
                   <TableCell>Rp {product.sellingPrice.toLocaleString("id-ID")}</TableCell>
                   <TableCell>
                     <DropdownMenu>
@@ -331,7 +415,7 @@ export default function ProductsPage() {
               ))
             ) : (
                 <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center">
+                    <TableCell colSpan={6} className="h-24 text-center">
                         Tidak ada produk.
                     </TableCell>
                 </TableRow>
