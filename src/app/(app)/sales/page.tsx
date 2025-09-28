@@ -103,23 +103,23 @@ export default function SalesPage() {
     setCart((prevCart) => {
       const existingItem = prevCart.find((item) => item.id === productId);
       if (existingItem) {
-        if (existingItem.quantity < product.stock) {
+        // if (existingItem.quantity < product.stock) { // Allow selling out of stock
           return prevCart.map((item) =>
             item.id === productId
               ? { ...item, quantity: item.quantity + 1 }
               : item
           );
-        } else {
-          toast({ title: "Stok tidak cukup", variant: "destructive" });
-          return prevCart;
-        }
+        // } else {
+        //   toast({ title: "Stok tidak cukup", variant: "destructive" });
+        //   return prevCart;
+        // }
       }
-      if (product.stock > 0) {
+    //   if (product.stock > 0) { // Allow selling out of stock
         return [...prevCart, { ...product, quantity: 1 }];
-      } else {
-        toast({ title: "Stok habis", variant: "destructive" });
-        return prevCart;
-      }
+    //   } else {
+    //     toast({ title: "Stok habis", variant: "destructive" });
+    //     return prevCart;
+    //   }
     });
   };
 
@@ -132,15 +132,15 @@ export default function SalesPage() {
       return;
     }
 
-    if (quantity > product.stock) {
-      toast({ title: "Stok tidak cukup", description: `Stok tersisa: ${product.stock}`, variant: "destructive" });
-      setCart((prevCart) =>
-        prevCart.map((item) =>
-          item.id === productId ? { ...item, quantity: product.stock } : item
-        )
-      );
-      return;
-    }
+    // if (quantity > product.stock) { // Allow selling out of stock
+    //   toast({ title: "Stok tidak cukup", description: `Stok tersisa: ${product.stock}`, variant: "destructive" });
+    //   setCart((prevCart) =>
+    //     prevCart.map((item) =>
+    //       item.id === productId ? { ...item, quantity: product.stock } : item
+    //     )
+    //   );
+    //   return;
+    // }
 
     setCart((prevCart) =>
       prevCart.map((item) =>
@@ -161,9 +161,9 @@ export default function SalesPage() {
 
         const saleItems = cart.map(item => {
             const productRef = doc(db, "products", item.id);
-            if (item.quantity > item.stock) {
-                throw new Error(`Stok tidak cukup untuk ${item.name}`);
-            }
+            // if (item.quantity > item.stock) { // Allow selling out of stock
+            //     throw new Error(`Stok tidak cukup untuk ${item.name}`);
+            // }
             batch.update(productRef, { stock: item.stock - item.quantity });
             return {
                 productId: item.id,
@@ -229,7 +229,7 @@ export default function SalesPage() {
                     </SelectTrigger>
                     <SelectContent>
                     {products.map((product) => (
-                        <SelectItem key={product.id} value={product.id} disabled={product.stock === 0}>
+                        <SelectItem key={product.id} value={product.id} /*disabled={product.stock === 0}*/>
                         {product.name} ({product.stock})
                         </SelectItem>
                     ))}
