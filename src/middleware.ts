@@ -1,17 +1,20 @@
+
 import { type NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/firebase-admin';
 
-// This is required to use 'firebase-admin' in middleware
 export const runtime = 'nodejs';
 
-// TODO: Add any routes that should be accessible without authentication
 const PUBLIC_ROUTES = ['/login', '/register'];
+// Add api routes to public routes to allow session management
+const API_AUTH_ROUTES = ['/api/auth/session'];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const isPublicRoute = PUBLIC_ROUTES.some(path => pathname.startsWith(path));
+  const isApiAuthRoute = API_AUTH_ROUTES.some(path => pathname.startsWith(path));
 
-  // Allow public routes
-  if (PUBLIC_ROUTES.some(path => pathname.startsWith(path))) {
+  // Allow public and API auth routes
+  if (isPublicRoute || isApiAuthRoute) {
     return NextResponse.next();
   }
 
@@ -23,7 +26,10 @@ export async function middleware(req: NextRequest) {
   const sessionCookie = req.cookies.get('session')?.value;
 
   if (!sessionCookie) {
-    return NextResponse.redirect(new URL('/login', req.url));
+    if (req.method === 'GET') {
+      return NextResponse.redirect(new URL('/login', req.url));
+    }
+    return new NextResponse('Unauthorized', { status: 401 });
   }
 
   try {
@@ -40,5 +46,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };

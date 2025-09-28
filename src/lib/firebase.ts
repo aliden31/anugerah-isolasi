@@ -1,7 +1,8 @@
+
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
-import { getAuth, signInWithCustomToken, signOut as firebaseSignOut } from "firebase/auth";
+import { getAuth, signOut as firebaseSignOut } from "firebase/auth";
 import Cookies from 'js-cookie';
 
 // Your web app's Firebase configuration
@@ -24,16 +25,23 @@ const auth = getAuth(app);
 auth.onIdTokenChanged(async (user) => {
     if (user) {
         const token = await user.getIdToken();
-        Cookies.set('session', token, { expires: 7 }); // Set cookie for 7 days
+        // The middleware will handle setting the session cookie on the server-side.
+        // We'll just notify the server that the user is logged in.
+        await fetch('/api/auth/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token }),
+        });
     } else {
-        Cookies.remove('session');
+       // Notify the server to clear the session cookie
+        await fetch('/api/auth/session', { method: 'DELETE' });
     }
 });
 
 
 const signOut = async () => {
     await firebaseSignOut(auth);
-    Cookies.remove('session');
+    // The onIdTokenChanged listener will handle clearing the cookie.
     window.location.href = '/login';
 };
 
