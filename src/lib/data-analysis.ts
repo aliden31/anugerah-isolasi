@@ -21,13 +21,19 @@ export const getSalesByDateRange = (sales: Sale[], days: number) => {
     }
   }
 
-  sales.forEach(sale => {
-    if (sale.date && sale.date.seconds) {
+  // Use all sales data passed to the function, assuming it's pre-filtered
+  const relevantSales = sales.filter(sale => {
+      if (!sale.date || typeof sale.date.seconds !== 'number') return false;
       const saleDate = new Date(sale.date.seconds * 1000);
-      const dayName = format(saleDate, 'eee', { locale: id });
-      if (dayName in dateTotals) {
-        dateTotals[dayName] += sale.total;
-      }
+      const diffDays = (today.getTime() - saleDate.getTime()) / (1000 * 3600 * 24);
+      return diffDays >= 0 && diffDays < days;
+  });
+  
+  relevantSales.forEach(sale => {
+    const saleDate = new Date(sale.date.seconds * 1000);
+    const dayName = format(saleDate, 'eee', { locale: id });
+    if (dayName in dateTotals) {
+      dateTotals[dayName] += sale.total;
     }
   });
   
