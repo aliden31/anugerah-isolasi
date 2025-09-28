@@ -10,6 +10,11 @@ import type { AppUser } from "@/lib/data";
 function AppContent({ children }: { children: React.ReactNode }) {
     const { appUser } = useAuth();
 
+    // Render nothing if appUser is not yet available, AuthProvider will handle loading/redirects
+    if (!appUser) {
+        return null;
+    }
+
     return (
        <>
         <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
