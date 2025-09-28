@@ -130,16 +130,23 @@ export default function ProductsPage() {
     }
 
     try {
+      const dataToSave = {
+        ...formData,
+        sku: formData.sku || null,
+        category: formData.category || null,
+        subcategory: formData.subcategory || null,
+      };
+
       if (editingProduct) {
         const productRef = doc(db, "products", editingProduct.id);
-        await updateDoc(productRef, { ...formData });
+        await updateDoc(productRef, dataToSave);
         toast({
           title: "Sukses",
           description: "Produk berhasil diperbarui.",
         });
       } else {
         await addDoc(collection(db, "products"), {
-          ...formData,
+          ...dataToSave,
           createdAt: serverTimestamp(),
         });
         toast({
@@ -175,14 +182,14 @@ export default function ProductsPage() {
 
         const batch = writeBatch(db);
         json.forEach(row => {
-          const productData: Partial<ProductFormData> = {
-            name: row['Nama Produk'],
-            sku: row['SKU Gudang'],
-            category: row['Kategori'],
-            subcategory: row['Sub-Kategori'],
-            purchasePrice: Number(row['Harga Modal']),
-            sellingPrice: Number(row['Harga Jual']),
-            stock: Number(row['Stok']),
+          const productData = {
+            name: row['Nama Produk'] || '',
+            sku: row['SKU Gudang'] || null,
+            category: row['Kategori'] || null,
+            subcategory: row['Sub-Kategori'] || null,
+            purchasePrice: Number(row['Harga Modal']) || 0,
+            sellingPrice: Number(row['Harga Jual']) || 0,
+            stock: Number(row['Stok']) || 0,
           };
           const docRef = doc(collection(db, "products"));
           batch.set(docRef, {...productData, createdAt: serverTimestamp()});
