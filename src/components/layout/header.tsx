@@ -18,6 +18,7 @@ import {
   LogOut,
   Book,
   Truck,
+  Wallet,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -54,6 +55,7 @@ const allNavItems = [
     { href: "/suppliers", label: "Supplier", icon: Truck, roles: ["Admin", "Akuntan"] },
     { href: "/purchases", label: "Pembelian", icon: ShoppingBasket, roles: ["Admin", "Akuntan"] },
     { href: "/expenses", label: "Pengeluaran", icon: CreditCard, roles: ["Admin", "Akuntan"] },
+    { href: "/cash-bank", label: "Kas & Bank", icon: Wallet, roles: ["Admin", "Akuntan"] },
     { href: "/chart-of-accounts", label: "Bagan Akun", icon: Book, roles: ["Admin", "Akuntan"] },
     { href: "/returns", label: "Retur", icon: Undo2, roles: ["Admin", "Kasir"] },
     { href: "/flash-sales", label: "Flash Sale", icon: Zap, roles: ["Admin"] },
@@ -132,7 +134,7 @@ export function Header({ userRole }: { userRole?: AppUser['role'] }) {
             </BreadcrumbLink>
           </BreadcrumbItem>
           {currentPath.length > 0 && currentPath[0] !== "" && <BreadcrumbSeparator />}
-          {currentPath.length.length > 0 && currentPath[0] !== "" && (
+          {currentPath.length > 0 && currentPath[0] !== "" && (
              <BreadcrumbItem>
                 <BreadcrumbPage>{pageTitle}</BreadcrumbPage>
              </BreadcrumbItem>

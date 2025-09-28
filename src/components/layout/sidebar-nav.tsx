@@ -16,6 +16,7 @@ import {
   History,
   Book,
   Truck,
+  Wallet,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -30,6 +31,7 @@ const allNavItems = [
   { href: "/suppliers", label: "Supplier", icon: Truck, roles: ["Admin", "Akuntan"] },
   { href: "/purchases", label: "Pembelian", icon: ShoppingBasket, roles: ["Admin", "Akuntan"] },
   { href: "/expenses", label: "Pengeluaran", icon: CreditCard, roles: ["Admin", "Akuntan"] },
+  { href: "/cash-bank", label: "Kas & Bank", icon: Wallet, roles: ["Admin", "Akuntan"] },
   { href: "/chart-of-accounts", label: "Bagan Akun", icon: Book, roles: ["Admin", "Akuntan"] },
   { href: "/returns", label: "Retur", icon: Undo2, roles: ["Admin", "Kasir"] },
   { href: "/flash-sales", label: "Flash Sale", icon: Zap, roles: ["Admin"] },

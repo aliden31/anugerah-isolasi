@@ -101,6 +101,7 @@ export default function ChartOfAccountsPage() {
     code: "",
     name: "",
     type: "",
+    openingBalance: 0,
   });
   const { toast } = useToast();
 
@@ -131,10 +132,10 @@ export default function ChartOfAccountsPage() {
   }, [fetchAccounts]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { id, value } = e.target;
+    const { id, value, type } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [id]: value,
+      [id]: type === 'number' ? Number(value) : value,
     }));
   };
 
@@ -151,18 +152,24 @@ export default function ChartOfAccountsPage() {
       });
       return;
     }
+    
+    const dataToSave: Partial<AccountFormData> = { ...formData };
+    if (formData.type !== "Kas & Bank") {
+        delete dataToSave.openingBalance;
+    }
+
 
     try {
       if (editingAccount) {
         const accountRef = doc(db, "chartOfAccounts", editingAccount.id);
-        await updateDoc(accountRef, formData);
+        await updateDoc(accountRef, dataToSave);
         toast({
           title: "Sukses",
           description: "Akun berhasil diperbarui.",
         });
       } else {
         await addDoc(collection(db, "chartOfAccounts"), {
-          ...formData,
+          ...dataToSave,
           createdAt: serverTimestamp(),
         });
         toast({
@@ -185,7 +192,7 @@ export default function ChartOfAccountsPage() {
 
   const openAddDialog = () => {
     setEditingAccount(null);
-    setFormData({ code: "", name: "", type: "" });
+    setFormData({ code: "", name: "", type: "", openingBalance: 0 });
     setIsAddEditDialogOpen(true);
   };
 
@@ -195,6 +202,7 @@ export default function ChartOfAccountsPage() {
       code: account.code,
       name: account.name,
       type: account.type,
+      openingBalance: account.openingBalance || 0,
     });
     setIsAddEditDialogOpen(true);
   };
@@ -267,6 +275,12 @@ export default function ChartOfAccountsPage() {
                         </SelectContent>
                     </Select>
                   </div>
+                  {formData.type === 'Kas & Bank' && (
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="openingBalance" className="text-right">Saldo Awal</Label>
+                      <Input id="openingBalance" type="number" value={formData.openingBalance} onChange={handleInputChange} className="col-span-3" />
+                    </div>
+                  )}
                 </div>
                 <DialogFooter>
                     <Button type="submit" onClick={handleFormSubmit}>Simpan</Button>

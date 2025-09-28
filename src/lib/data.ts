@@ -1,4 +1,5 @@
 
+
 export type Product = {
   id: string;
   name: string;
@@ -117,6 +118,7 @@ export type ChartOfAccount = {
   code: string;
   name: string;
   type: string;
+  openingBalance?: number;
   createdAt: Date;
 };
 
