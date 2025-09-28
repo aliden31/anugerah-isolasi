@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -31,7 +30,6 @@ const allNavItems = [
   { href: "/customers", label: "Pelanggan", icon: Users, roles: ["Admin", "Kasir"] },
   { href: "/suppliers", label: "Supplier", icon: Truck, roles: ["Admin", "Akuntan"] },
   { href: "/purchases", label: "Pembelian", icon: ShoppingBasket, roles: ["Admin", "Akuntan"] },
-  { href: "/expenses", label: "Pengeluaran", icon: CreditCard, roles: ["Admin", "Akuntan"] },
   { href: "/cash-bank", label: "Kas & Bank", icon: Wallet, roles: ["Admin", "Akuntan"] },
   { href: "/chart-of-accounts", label: "Bagan Akun", icon: Book, roles: ["Admin", "Akuntan"] },
   { 

@@ -1,5 +1,4 @@
 
-
 export type Product = {
   id: string;
   name: string;
@@ -81,14 +80,6 @@ export type FlashSale = {
     createdAt: Date;
 }
 
-
-export type Expense = {
-    id: string;
-    name: string;
-    amount: number;
-    date: Date;
-    createdAt: Date;
-};
 
 export type Customer = {
   id: string;

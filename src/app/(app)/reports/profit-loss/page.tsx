@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -51,7 +50,7 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import type { Sale, Expense } from "@/lib/data";
+import type { Sale, CashTransaction } from "@/lib/data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 
@@ -104,10 +103,15 @@ export default function ProfitLossPage() {
       const salesSnapshot = await getDocs(salesQuery);
       const salesData = salesSnapshot.docs.map(doc => doc.data() as Sale);
 
-      // Fetch Expenses
-      const expensesQuery = query(collection(db, "expenses"), where("date", ">=", from), where("date", "<=", to));
+      // Fetch Expenses from cashTransactions
+      const expensesQuery = query(
+          collection(db, "cashTransactions"), 
+          where("type", "==", "expense"),
+          where("date", ">=", from), 
+          where("date", "<=", to)
+      );
       const expensesSnapshot = await getDocs(expensesQuery);
-      const expensesData = expensesSnapshot.docs.map(doc => doc.data() as Expense);
+      const expensesData = expensesSnapshot.docs.map(doc => doc.data() as CashTransaction);
 
       // Calculate Metrics
       const revenue = salesData.reduce((acc, sale) => acc + sale.total, 0);
@@ -133,6 +137,18 @@ export default function ProfitLossPage() {
       }
 
       const grossProfit = revenue - cogs;
+
+      const groupedExpenses: { [key:string]: number } = {};
+      expensesData.forEach(expense => {
+          const name = expense.linkedAccountName || 'Beban Lain-lain';
+          if(groupedExpenses[name]) {
+              groupedExpenses[name] += expense.amount;
+          } else {
+              groupedExpenses[name] = expense.amount;
+          }
+      });
+      const expenseList = Object.entries(groupedExpenses).map(([name, amount]) => ({name, amount}));
+
       const totalExpenses = expensesData.reduce((acc, expense) => acc + expense.amount, 0);
       const netProfit = grossProfit - totalExpenses;
 
@@ -140,7 +156,7 @@ export default function ProfitLossPage() {
         revenue,
         cogs,
         grossProfit,
-        expenses: expensesData.map(e => ({ name: e.name, amount: e.amount })),
+        expenses: expenseList,
         totalExpenses,
         netProfit,
       });
@@ -344,5 +360,3 @@ export default function ProfitLossPage() {
     </div>
   );
 }
-
-    
