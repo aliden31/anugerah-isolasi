@@ -1,4 +1,15 @@
-import { Button } from "@/components/ui/button";
+
+"use client";
+
+import * as React from "react";
+import { db } from "@/lib/firebase";
+import {
+  collection,
+  getDocs,
+  query,
+  orderBy,
+} from "firebase/firestore";
+
 import {
   Card,
   CardContent,
@@ -6,24 +17,164 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { History } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import type { Sale } from "@/lib/data";
+import { Skeleton } from "@/components/ui/skeleton";
+import { format } from 'date-fns';
+import { id } from 'date-fns/locale';
 
 export default function SalesHistoryPage() {
+  const [sales, setSales] = React.useState<Sale[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const { toast } = useToast();
+
+  const fetchSales = React.useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const q = query(collection(db, "sales"), orderBy("date", "desc"));
+      const querySnapshot = await getDocs(q);
+      const salesData = querySnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      })) as Sale[];
+      setSales(salesData);
+    } catch (error) {
+      console.error("Error fetching sales history:", error);
+      toast({
+        title: "Error",
+        description: "Gagal memuat riwayat penjualan.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [toast]);
+
+  React.useEffect(() => {
+    fetchSales();
+  }, [fetchSales]);
+  
+  const formatDate = (date: Sale['date']) => {
+    if (!date || !date.seconds) return 'Tanggal tidak valid';
+    const jsDate = new Date(date.seconds * 1000);
+    return format(jsDate, "eeee, d MMMM yyyy, HH:mm", { locale: id });
+  };
+  
+  const formatCurrency = (amount: number) => {
+    return `Rp ${amount.toLocaleString("id-ID")}`;
+  };
+  
+  const getPaymentMethodLabel = (method: string) => {
+    switch (method) {
+        case 'cash': return 'Tunai';
+        case 'transfer': return 'Transfer Bank';
+        case 'ewallet': return 'E-Wallet';
+        default: return method;
+    }
+  }
+
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Riwayat Penjualan</CardTitle>
         <CardDescription>
-          Lihat dan kelola semua transaksi penjualan yang telah terjadi.
+          Lihat semua transaksi penjualan yang telah terjadi.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col items-center justify-center gap-4 p-10 text-center">
-        <History className="h-16 w-16 text-muted-foreground" />
-        <h3 className="text-xl font-semibold">Segera Hadir</h3>
-        <p className="text-muted-foreground">
-          Fitur untuk melihat riwayat penjualan sedang dalam pengembangan.
-        </p>
-        <Button disabled>Cari Transaksi</Button>
+      <CardContent>
+      <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Tanggal</TableHead>
+              <TableHead>Total</TableHead>
+              <TableHead>Metode Pembayaran</TableHead>
+              <TableHead>Jumlah Item</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              Array.from({ length: 10 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                </TableRow>
+              ))
+            ) : sales.length > 0 ? (
+              sales.map((sale) => (
+                <Dialog key={sale.id}>
+                    <DialogTrigger asChild>
+                        <TableRow className="cursor-pointer">
+                            <TableCell className="font-medium">{formatDate(sale.date)}</TableCell>
+                            <TableCell>{formatCurrency(sale.total)}</TableCell>
+                            <TableCell><Badge variant="secondary">{getPaymentMethodLabel(sale.paymentMethod)}</Badge></TableCell>
+                            <TableCell>{sale.items.length}</TableCell>
+                        </TableRow>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>Detail Transaksi</DialogTitle>
+                            <DialogDescription>
+                                {formatDate(sale.date)}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="flex flex-col gap-2">
+                           {sale.items.map((item, index) => (
+                                <div key={index} className="flex justify-between items-center text-sm">
+                                    <div>
+                                        <p className="font-medium">{item.productName}</p>
+                                        <p className="text-muted-foreground">{item.quantity} x {formatCurrency(item.sellingPrice)}</p>
+                                    </div>
+                                    <p>{formatCurrency(item.quantity * item.sellingPrice)}</p>
+                                </div>
+                           ))}
+                        </div>
+                         <div className="flex flex-col gap-1 border-t pt-2 mt-2">
+                            <div className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">Subtotal</span>
+                                <span>{formatCurrency(sale.subtotal)}</span>
+                            </div>
+                            <div className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">Diskon</span>
+                                <span>-{formatCurrency(sale.discount)}</span>
+                            </div>
+                            <div className="flex justify-between font-bold text-base">
+                                <span>Total</span>
+                                <span>{formatCurrency(sale.total)}</span>
+                            </div>
+                         </div>
+
+                    </DialogContent>
+                </Dialog>
+              ))
+            ) : (
+                <TableRow>
+                    <TableCell colSpan={4} className="h-24 text-center">
+                        Belum ada riwayat penjualan.
+                    </TableCell>
+                </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </CardContent>
     </Card>
   );

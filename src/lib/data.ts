@@ -23,7 +23,10 @@ export type Sale = {
   discount: number;
   total: number;
   paymentMethod: string;
-  date: Date;
+  date: {
+    seconds: number;
+    nanoseconds: number;
+  };
 };
 
 export type Expense = {
@@ -32,6 +35,16 @@ export type Expense = {
     amount: number;
     date: Date;
 };
+
+export type Customer = {
+  id: string;
+  name: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  createdAt: Date;
+};
+
 
 // Mock data will be phased out as we connect to Firebase.
 // We'll keep the types and initial structures for reference.
