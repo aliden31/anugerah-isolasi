@@ -81,6 +81,7 @@ export default function ProductsPage() {
   const [formData, setFormData] = React.useState<ProductFormData>({
     name: "",
     sku: "",
+    barcode: "",
     category: "",
     subcategory: "",
     stock: 0,
@@ -119,7 +120,7 @@ export default function ProductsPage() {
     const { id, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [id]: ['name', 'sku', 'category', 'subcategory'].includes(id) ? value : Number(value),
+      [id]: ['name', 'sku', 'barcode', 'category', 'subcategory'].includes(id) ? value : Number(value),
     }));
   };
 
@@ -137,6 +138,7 @@ export default function ProductsPage() {
       const dataToSave = {
         ...formData,
         sku: formData.sku || null,
+        barcode: formData.barcode || null,
         category: formData.category || null,
         subcategory: formData.subcategory || null,
       };
@@ -187,6 +189,7 @@ export default function ProductsPage() {
         const parsedProducts = json.map(row => ({
             name: row['Nama Produk'] || '',
             sku: row['SKU Gudang'] || null,
+            barcode: row['Barcode'] || null,
             category: row['Kategori'] || null,
             subcategory: row['Sub-Kategori'] || null,
             purchasePrice: Number(row['Harga Modal']) || 0,
@@ -246,7 +249,7 @@ export default function ProductsPage() {
 
   const openAddDialog = () => {
     setEditingProduct(null);
-    setFormData({ name: "", sku: "", category: "", subcategory: "", stock: 0, purchasePrice: 0, sellingPrice: 0 });
+    setFormData({ name: "", sku: "", barcode: "", category: "", subcategory: "", stock: 0, purchasePrice: 0, sellingPrice: 0 });
     setIsAddEditDialogOpen(true);
   };
 
@@ -255,6 +258,7 @@ export default function ProductsPage() {
     setFormData({
       name: product.name,
       sku: product.sku || "",
+      barcode: product.barcode || "",
       category: product.category || "",
       subcategory: product.subcategory || "",
       stock: product.stock,
@@ -308,7 +312,7 @@ export default function ProductsPage() {
                 <DialogHeader>
                   <DialogTitle>Impor Produk dari Excel</DialogTitle>
                   <DialogDescription>
-                    Pilih file Excel (.xlsx) untuk mengimpor data produk secara massal. Pastikan kolom sesuai dengan template: Nama Produk, SKU Gudang, Kategori, Sub-Kategori, Harga Modal, Harga Jual, Stok.
+                    Pilih file Excel (.xlsx) untuk mengimpor data produk secara massal. Pastikan kolom sesuai dengan template: Nama Produk, SKU Gudang, Barcode, Kategori, Sub-Kategori, Harga Modal, Harga Jual, Stok.
                   </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
@@ -347,6 +351,10 @@ export default function ProductsPage() {
                     <Label htmlFor="sku" className="text-right">SKU</Label>
                     <Input id="sku" value={formData.sku} onChange={handleInputChange} className="col-span-3" />
                   </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="barcode" className="text-right">Barcode</Label>
+                    <Input id="barcode" value={formData.barcode} onChange={handleInputChange} className="col-span-3" />
+                  </div>
                    <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="category" className="text-right">Kategori</Label>
                     <Input id="category" value={formData.category} onChange={handleInputChange} className="col-span-3" />
@@ -382,6 +390,7 @@ export default function ProductsPage() {
             <TableRow>
               <TableHead>Nama Produk</TableHead>
               <TableHead>SKU</TableHead>
+              <TableHead>Barcode</TableHead>
               <TableHead>Kategori</TableHead>
               <TableHead>Stok</TableHead>
               <TableHead>Harga Jual</TableHead>
@@ -395,6 +404,7 @@ export default function ProductsPage() {
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
                   <TableCell><Skeleton className="h-4 w-3/4" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
@@ -414,6 +424,7 @@ export default function ProductsPage() {
                     </button>
                   </TableCell>
                   <TableCell>{product.sku || '-'}</TableCell>
+                  <TableCell>{product.barcode || '-'}</TableCell>
                   <TableCell>{product.category || '-'}</TableCell>
                   <TableCell>{product.stock}</TableCell>
                   <TableCell>Rp {product.sellingPrice.toLocaleString("id-ID")}</TableCell>
@@ -459,7 +470,7 @@ export default function ProductsPage() {
               ))
             ) : (
                 <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
+                    <TableCell colSpan={7} className="h-24 text-center">
                         Tidak ada produk.
                     </TableCell>
                 </TableRow>
@@ -488,6 +499,7 @@ export default function ProductsPage() {
                         <TableRow>
                             <TableHead>Nama Produk</TableHead>
                             <TableHead>SKU</TableHead>
+                            <TableHead>Barcode</TableHead>
                             <TableHead>Kategori</TableHead>
                             <TableHead>Stok</TableHead>
                             <TableHead>Harga Jual</TableHead>
@@ -498,6 +510,7 @@ export default function ProductsPage() {
                             <TableRow key={index}>
                                 <TableCell>{product.name}</TableCell>
                                 <TableCell>{product.sku || '-'}</TableCell>
+                                <TableCell>{product.barcode || '-'}</TableCell>
                                 <TableCell>{product.category || '-'}</TableCell>
                                 <TableCell>{product.stock}</TableCell>
                                 <TableCell>Rp {product.sellingPrice.toLocaleString("id-ID")}</TableCell>

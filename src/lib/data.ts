@@ -2,6 +2,7 @@ export type Product = {
   id: string;
   name: string;
   sku?: string | null;
+  barcode?: string | null;
   category?: string | null;
   subcategory?: string | null;
   stock: number;
