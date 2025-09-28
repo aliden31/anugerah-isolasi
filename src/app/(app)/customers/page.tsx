@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { PlusCircle, MoreHorizontal, Trash2, Edit } from "lucide-react";
+import { PlusCircle, MoreHorizontal, Trash2, Edit, History } from "lucide-react";
 import { db } from "@/lib/firebase";
 import {
   collection,
@@ -12,7 +12,12 @@ import {
   deleteDoc,
   doc,
   serverTimestamp,
+  query,
+  where,
+  orderBy,
 } from "firebase/firestore";
+import { format } from "date-fns";
+import { id } from "date-fns/locale";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -62,16 +67,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import type { Customer } from "@/lib/data";
+import type { Customer, Sale } from "@/lib/data";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type CustomerFormData = Omit<Customer, "id" | "createdAt">;
 
 export default function CustomersPage() {
   const [customers, setCustomers] = React.useState<Customer[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
-  const [isAddEditDialogOpen, setIsAddEditDialogOpen] = React.useState(false);
+  const [isDialogOpen, setIsDialogOpen] = React.useState(false);
   const [editingCustomer, setEditingCustomer] = React.useState<Customer | null>(null);
+  const [customerSales, setCustomerSales] = React.useState<Sale[]>([]);
+  const [isSalesLoading, setIsSalesLoading] = React.useState(false);
   const [formData, setFormData] = React.useState<CustomerFormData>({
     name: "",
     phone: "",
@@ -83,13 +91,12 @@ export default function CustomersPage() {
   const fetchCustomers = React.useCallback(async () => {
     setIsLoading(true);
     try {
-      const querySnapshot = await getDocs(collection(db, "customers"));
+      const querySnapshot = await getDocs(query(collection(db, "customers"), orderBy("name")));
       const customersData = querySnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
-        createdAt: doc.data().createdAt?.toDate(),
       })) as Customer[];
-      setCustomers(customersData.sort((a,b) => (a.name > b.name) ? 1 : -1));
+      setCustomers(customersData);
     } catch (error) {
       console.error("Error fetching customers:", error);
       toast({
@@ -143,7 +150,7 @@ export default function CustomersPage() {
         });
       }
       await fetchCustomers();
-      setIsAddEditDialogOpen(false);
+      setIsDialogOpen(false);
       setEditingCustomer(null);
     } catch (error) {
       console.error("Error saving customer:", error);
@@ -158,19 +165,42 @@ export default function CustomersPage() {
   const openAddDialog = () => {
     setEditingCustomer(null);
     setFormData({ name: "", phone: "", email: "", address: "" });
-    setIsAddEditDialogOpen(true);
+    setIsDialogOpen(true);
   };
 
-  const openEditDialog = (customer: Customer) => {
-    setEditingCustomer(customer);
-    setFormData({
-      name: customer.name,
-      phone: customer.phone || "",
-      email: customer.email || "",
-      address: customer.address || "",
-    });
-    setIsAddEditDialogOpen(true);
-  };
+  const openDialog = async (customer: Customer | null) => {
+    if (customer) {
+        setEditingCustomer(customer);
+        setFormData({
+            name: customer.name,
+            phone: customer.phone || "",
+            email: customer.email || "",
+            address: customer.address || "",
+        });
+        setIsDialogOpen(true);
+        // Fetch sales history
+        setIsSalesLoading(true);
+        setCustomerSales([]);
+        try {
+            const q = query(collection(db, "sales"), where("customerId", "==", customer.id), orderBy("date", "desc"));
+            const salesSnapshot = await getDocs(q);
+            const salesData = salesSnapshot.docs.map(d => ({id: d.id, ...d.data()}) as Sale);
+            setCustomerSales(salesData);
+        } catch (error) {
+            console.error("Error fetching customer sales:", error);
+            toast({ title: "Error", description: "Gagal memuat riwayat penjualan pelanggan."})
+        } finally {
+            setIsSalesLoading(false);
+        }
+
+    } else {
+        // Adding new customer
+        setEditingCustomer(null);
+        setFormData({ name: "", phone: "", email: "", address: "" });
+        setIsDialogOpen(true);
+    }
+  }
+
   
   const handleDeleteCustomer = async (customerId: string) => {
     try {
@@ -190,6 +220,14 @@ export default function CustomersPage() {
     }
   };
 
+  const formatDate = (date: Sale['date']) => {
+    if (!date || !date.seconds) return 'Tanggal tidak valid';
+    const jsDate = new Date(date.seconds * 1000);
+    return format(jsDate, "d MMM yyyy, HH:mm", { locale: id });
+  };
+  
+  const formatCurrency = (amount: number) => `Rp ${Number(amount || 0).toLocaleString("id-ID")}`;
+
   return (
     <>
     <Card>
@@ -202,45 +240,12 @@ export default function CustomersPage() {
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
-            <Dialog open={isAddEditDialogOpen} onOpenChange={setIsAddEditDialogOpen}>
-              <DialogTrigger asChild>
-                <Button size="sm" className="h-8 gap-1" onClick={openAddDialog}>
+                <Button size="sm" className="h-8 gap-1" onClick={() => openDialog(null)}>
                   <PlusCircle className="h-3.5 w-3.5" />
                   <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
                     Tambah Pelanggan
                   </span>
                 </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                  <DialogTitle>{editingCustomer ? "Edit Pelanggan" : "Tambah Pelanggan Baru"}</DialogTitle>
-                  <DialogDescription>
-                    {editingCustomer ? "Edit detail pelanggan." : "Isi detail pelanggan baru di sini."} Klik simpan jika sudah selesai.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="name" className="text-right">Nama</Label>
-                    <Input id="name" value={formData.name} onChange={handleInputChange} className="col-span-3" />
-                  </div>
-                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="phone" className="text-right">Telepon</Label>
-                    <Input id="phone" value={formData.phone} onChange={handleInputChange} className="col-span-3" />
-                  </div>
-                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="email" className="text-right">Email</Label>
-                    <Input id="email" value={formData.email} onChange={handleInputChange} className="col-span-3" />
-                  </div>
-                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="address" className="text-right">Alamat</Label>
-                    <Input id="address" value={formData.address} onChange={handleInputChange} className="col-span-3" />
-                  </div>
-                </div>
-                <DialogFooter>
-                    <Button type="submit" onClick={handleFormSubmit}>Simpan</Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
           </div>
         </div>
       </CardHeader>
@@ -268,20 +273,15 @@ export default function CustomersPage() {
               ))
             ) : customers.length > 0 ? (
               customers.map((customer) => (
-                <TableRow key={customer.id}>
+                <TableRow key={customer.id} className="cursor-pointer" onClick={() => openDialog(customer)}>
                   <TableCell className="font-medium">
-                    <button
-                      onClick={() => openEditDialog(customer)}
-                      className="text-left w-full hover:underline"
-                    >
-                      {customer.name}
-                    </button>
+                     {customer.name}
                   </TableCell>
                   <TableCell>{customer.phone || '-'}</TableCell>
                   <TableCell>{customer.email || '-'}</TableCell>
                   <TableCell>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
+                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                         <Button aria-haspopup="true" size="icon" variant="ghost">
                           <MoreHorizontal className="h-4 w-4" />
                           <span className="sr-only">Toggle menu</span>
@@ -289,19 +289,19 @@ export default function CustomersPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => openEditDialog(customer)}>
+                        <DropdownMenuItem onClick={() => openDialog(customer)}>
                             <Edit className="mr-2 h-4 w-4" />
                             Edit
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={(e) => e.stopPropagation()}>
                                     <Trash2 className="mr-2 h-4 w-4 text-destructive" />
                                     <span className="text-destructive">Delete</span>
                                 </DropdownMenuItem>
                             </AlertDialogTrigger>
-                            <AlertDialogContent>
+                            <AlertDialogContent onClick={(e) => e.stopPropagation()}>
                                 <AlertDialogHeader>
                                 <AlertDialogTitle>Anda yakin?</AlertDialogTitle>
                                 <AlertDialogDescription>
@@ -335,6 +335,81 @@ export default function CustomersPage() {
         </div>
       </CardFooter>
     </Card>
+
+    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="sm:max-w-xl">
+            <DialogHeader>
+            <DialogTitle>{editingCustomer ? "Edit Pelanggan" : "Tambah Pelanggan Baru"}</DialogTitle>
+            <DialogDescription>
+                {editingCustomer ? "Lihat atau edit detail dan riwayat pelanggan." : "Isi detail pelanggan baru di sini."}
+            </DialogDescription>
+            </DialogHeader>
+            
+            <Tabs defaultValue="details">
+                 <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="details">Detail Pelanggan</TabsTrigger>
+                    <TabsTrigger value="history" disabled={!editingCustomer}>
+                        <History className="mr-2 h-4 w-4"/>
+                        Riwayat Transaksi
+                    </TabsTrigger>
+                </TabsList>
+                 <TabsContent value="details">
+                     <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="name" className="text-right">Nama</Label>
+                            <Input id="name" value={formData.name} onChange={handleInputChange} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="phone" className="text-right">Telepon</Label>
+                            <Input id="phone" value={formData.phone} onChange={handleInputChange} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="email" className="text-right">Email</Label>
+                            <Input id="email" value={formData.email} onChange={handleInputChange} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="address" className="text-right">Alamat</Label>
+                            <Input id="address" value={formData.address} onChange={handleInputChange} className="col-span-3" />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button type="submit" onClick={handleFormSubmit}>Simpan Perubahan</Button>
+                    </DialogFooter>
+                 </TabsContent>
+                 <TabsContent value="history">
+                     {isSalesLoading ? <Skeleton className="h-48 w-full" /> : (
+                        customerSales.length > 0 ? (
+                             <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Tanggal</TableHead>
+                                        <TableHead>Total</TableHead>
+                                        <TableHead>Item</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {customerSales.map(sale => (
+                                        <TableRow key={sale.id}>
+                                            <TableCell>{formatDate(sale.date)}</TableCell>
+                                            <TableCell>{formatCurrency(sale.total)}</TableCell>
+                                            <TableCell>{sale.items.length}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                             </Table>
+                        ) : (
+                            <div className="text-center text-muted-foreground py-10">
+                                Belum ada riwayat transaksi untuk pelanggan ini.
+                            </div>
+                        )
+                     )}
+                 </TabsContent>
+            </Tabs>
+
+        </DialogContent>
+    </Dialog>
     </>
   );
 }
+
+

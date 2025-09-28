@@ -27,6 +27,8 @@ export type Sale = {
   tax: number;
   total: number;
   paymentMethod: string;
+  customerId?: string | null;
+  customerName?: string;
   date: {
     seconds: number;
     nanoseconds: number;
@@ -98,7 +100,7 @@ export type Customer = {
 };
 
 export type Supplier = {
-  id: string;
+  id:string;
   name: string;
   phone?: string;
   email?: string;

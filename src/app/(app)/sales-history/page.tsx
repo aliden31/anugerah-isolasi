@@ -116,6 +116,7 @@ export default function SalesHistoryPage() {
             <TableRow>
               <TableHead>ID Penjualan</TableHead>
               <TableHead>Tanggal</TableHead>
+              <TableHead>Pelanggan</TableHead>
               <TableHead>Total</TableHead>
               <TableHead>Metode Pembayaran</TableHead>
               <TableHead>Jumlah Item</TableHead>
@@ -129,6 +130,7 @@ export default function SalesHistoryPage() {
                   <TableCell><Skeleton className="h-4 w-48" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-16" /></TableCell>
                 </TableRow>
               ))
@@ -139,6 +141,7 @@ export default function SalesHistoryPage() {
                         <TableRow className="cursor-pointer">
                              <TableCell className="font-mono">{sale.id}</TableCell>
                             <TableCell className="font-medium">{formatDate(sale.date)}</TableCell>
+                            <TableCell>{sale.customerName || "Pelanggan Umum"}</TableCell>
                             <TableCell>{formatCurrency(sale.total)}</TableCell>
                             <TableCell><Badge variant="secondary">{getPaymentMethodLabel(sale.paymentMethod)}</Badge></TableCell>
                             <TableCell>{sale.items.length}</TableCell>
@@ -156,6 +159,7 @@ export default function SalesHistoryPage() {
                                 </Button>
                             </div>
                             <p className="text-sm text-muted-foreground">{formatDate(sale.date)}</p>
+                             <p className="text-sm text-muted-foreground">Pelanggan: <strong>{sale.customerName || "Pelanggan Umum"}</strong></p>
                         </DialogHeader>
                         <div className="flex flex-col gap-2">
                            {sale.items.map((item, index) => (
@@ -200,7 +204,7 @@ export default function SalesHistoryPage() {
               ))
             ) : (
                 <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center">
+                    <TableCell colSpan={6} className="h-24 text-center">
                         Belum ada riwayat penjualan.
                     </TableCell>
                 </TableRow>

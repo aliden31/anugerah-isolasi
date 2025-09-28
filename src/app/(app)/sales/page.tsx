@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -12,6 +13,7 @@ import {
   ParkingSquare,
   Undo2,
   Zap,
+  Users,
 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import {
@@ -24,6 +26,7 @@ import {
   getDoc,
   query,
   where,
+  orderBy,
 } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,7 +56,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import type { Product, AppSettings, FlashSale } from "@/lib/data";
+import type { Product, AppSettings, FlashSale, Customer } from "@/lib/data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 
@@ -61,11 +64,13 @@ type CartItem = Product & { quantity: number; finalPrice: number; originalPrice?
 
 export default function SalesPage() {
   const [products, setProducts] = React.useState<Product[]>([]);
+  const [customers, setCustomers] = React.useState<Customer[]>([]);
   const [flashSales, setFlashSales] = React.useState<FlashSale[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [cart, setCart] = React.useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = React.useState("cash");
   const [selectedProductId, setSelectedProductId] = React.useState("");
+  const [selectedCustomerId, setSelectedCustomerId] = React.useState("");
   const [settings, setSettings] = React.useState<AppSettings>({ ppnRate: 11 });
   const { toast } = useToast();
 
@@ -78,6 +83,10 @@ export default function SalesPage() {
         ...doc.data(),
       })) as Product[];
       setProducts(productsData);
+
+      const customersSnapshot = await getDocs(query(collection(db, "customers"), orderBy("name")));
+      const customersData = customersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as Customer);
+      setCustomers(customersData);
 
       const now = new Date();
       const flashSalesQuery = query(collection(db, "flashSales"), where("endDate", ">=", now));
@@ -102,7 +111,7 @@ export default function SalesPage() {
       console.error("Error fetching data:", error);
       toast({
         title: "Error",
-        description: "Gagal memuat data produk atau promosi.",
+        description: "Gagal memuat data produk, pelanggan, atau promosi.",
         variant: "destructive",
       });
     } finally {
@@ -126,12 +135,21 @@ export default function SalesPage() {
     const product = products.find((p) => p.id === productId);
     if (!product) return;
 
+    if (product.stock <= 0) {
+        toast({ title: "Stok Habis", description: `${product.name} tidak tersedia.`, variant: "destructive" });
+        return;
+    }
+
     const activeFlashSale = flashSales.find(fs => fs.productId === productId);
     const finalPrice = activeFlashSale ? activeFlashSale.discountPrice : product.sellingPrice;
 
     setCart((prevCart) => {
       const existingItem = prevCart.find((item) => item.id === productId);
       if (existingItem) {
+         if(existingItem.quantity >= product.stock) {
+            toast({ title: "Stok Tidak Cukup", description: `Hanya tersedia ${product.stock} unit untuk ${product.name}.`, variant: "destructive" });
+            return prevCart;
+         }
         return prevCart.map((item) =>
           item.id === productId
             ? { ...item, quantity: item.quantity + 1 }
@@ -152,6 +170,15 @@ export default function SalesPage() {
       removeFromCart(productId);
       return;
     }
+     const product = products.find((p) => p.id === productId);
+      if (product && quantity > product.stock) {
+        toast({
+          title: "Stok Tidak Cukup",
+          description: `Hanya tersedia ${product.stock} unit untuk produk ini.`,
+          variant: "destructive",
+        });
+        return;
+      }
 
     setCart((prevCart) =>
       prevCart.map((item) =>
@@ -199,6 +226,8 @@ export default function SalesPage() {
             tax,
             total,
             paymentMethod,
+            customerId: selectedCustomerId || null,
+            customerName: customers.find(c => c.id === selectedCustomerId)?.name || 'Pelanggan Umum',
             date: serverTimestamp()
         });
         
@@ -209,6 +238,7 @@ export default function SalesPage() {
             description: "Pembayaran telah berhasil diproses.",
         });
         setCart([]);
+        setSelectedCustomerId("");
         fetchData(); 
     } catch (error) {
         console.error("Error processing payment: ", error);
@@ -228,33 +258,57 @@ export default function SalesPage() {
           <CardHeader>
             <CardTitle>Transaksi Baru</CardTitle>
             <CardDescription>
-              Pilih produk untuk ditambahkan ke keranjang.
+              Pilih pelanggan dan tambahkan produk ke keranjang.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="mb-4">
-              <Label htmlFor="product-select">Pilih Produk</Label>
-              {isLoading ? <Skeleton className="h-10 w-full" /> : (
-                <Select onValueChange={handleAddToCart} value={selectedProductId}>
-                    <SelectTrigger id="product-select">
-                    <SelectValue placeholder="Cari atau pilih produk..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                    {products.map((product) => (
-                        <SelectItem key={product.id} value={product.id}>
-                        {product.name} (Stok: {product.stock})
-                        </SelectItem>
-                    ))}
-                    </SelectContent>
-                </Select>
-              )}
+             <div className="grid md:grid-cols-2 gap-4 mb-4">
+               <div className="grid gap-2">
+                <Label htmlFor="customer-select">Pelanggan</Label>
+                {isLoading ? <Skeleton className="h-10 w-full" /> : (
+                    <Select onValueChange={setSelectedCustomerId} value={selectedCustomerId}>
+                        <SelectTrigger id="customer-select">
+                            <SelectValue placeholder="Pilih pelanggan..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                             <SelectItem value="">
+                                <div className="flex items-center gap-2">
+                                    <Users className="h-4 w-4" /> Pelanggan Umum
+                                </div>
+                            </SelectItem>
+                            {customers.map((customer) => (
+                                <SelectItem key={customer.id} value={customer.id}>
+                                    {customer.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )}
+               </div>
+               <div className="grid gap-2">
+                <Label htmlFor="product-select">Tambah Produk</Label>
+                {isLoading ? <Skeleton className="h-10 w-full" /> : (
+                    <Select onValueChange={handleAddToCart} value={selectedProductId}>
+                        <SelectTrigger id="product-select">
+                        <SelectValue placeholder="Cari atau pilih produk..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                        {products.map((product) => (
+                            <SelectItem key={product.id} value={product.id} disabled={product.stock <= 0}>
+                                {product.name} (Stok: {product.stock})
+                            </SelectItem>
+                        ))}
+                        </SelectContent>
+                    </Select>
+                )}
+               </div>
             </div>
             <Card>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Produk</TableHead>
-                    <TableHead className="w-[120px]">Kuantitas</TableHead>
+                    <TableHead className="w-[150px]">Kuantitas</TableHead>
                     <TableHead className="text-right">Harga</TableHead>
                     <TableHead className="text-right">Total</TableHead>
                     <TableHead className="w-[40px]"></TableHead>
@@ -290,6 +344,7 @@ export default function SalesPage() {
                                 )
                               }
                               className="h-8 w-14 text-center"
+                              max={item.stock}
                             />
                             <Button
                               variant="outline"
@@ -298,6 +353,7 @@ export default function SalesPage() {
                               onClick={() =>
                                 updateQuantity(item.id, item.quantity + 1)
                               }
+                              disabled={item.quantity >= item.stock}
                             >
                               <Plus className="h-4 w-4" />
                             </Button>
