@@ -59,6 +59,7 @@ export default function SalesPage() {
   const [isLoadingProducts, setIsLoadingProducts] = React.useState(true);
   const [cart, setCart] = React.useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = React.useState("cash");
+  const [selectedProductId, setSelectedProductId] = React.useState("");
   const { toast } = useToast();
 
   const fetchProducts = React.useCallback(async () => {
@@ -86,8 +87,16 @@ export default function SalesPage() {
     fetchProducts();
   }, [fetchProducts]);
 
-  const addToCart = (productId: string) => {
+  const handleAddToCart = (productId: string) => {
     if (!productId) return;
+    
+    addToCart(productId);
+    
+    // Reset the select value after adding to cart
+    setSelectedProductId("");
+  };
+
+  const addToCart = (productId: string) => {
     const product = products.find((p) => p.id === productId);
     if (!product) return;
 
@@ -214,7 +223,7 @@ export default function SalesPage() {
             <div className="mb-4">
               <Label htmlFor="product-select">Pilih Produk</Label>
               {isLoadingProducts ? <Skeleton className="h-10 w-full" /> : (
-                <Select onValueChange={addToCart} value="">
+                <Select onValueChange={handleAddToCart} value={selectedProductId}>
                     <SelectTrigger id="product-select">
                     <SelectValue placeholder="Cari atau pilih produk..." />
                     </SelectTrigger>
