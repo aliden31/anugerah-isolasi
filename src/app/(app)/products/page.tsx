@@ -65,6 +65,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@/lib/data";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 type ProductFormData = Omit<Product, "id" | "createdAt">;
 
@@ -73,6 +74,9 @@ export default function ProductsPage() {
   const [isLoading, setIsLoading] = React.useState(true);
   const [isAddEditDialogOpen, setIsAddEditDialogOpen] = React.useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = React.useState(false);
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = React.useState(false);
+  const [importedProducts, setImportedProducts] = React.useState<ProductFormData[]>([]);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [editingProduct, setEditingProduct] = React.useState<Product | null>(null);
   const [formData, setFormData] = React.useState<ProductFormData>({
     name: "",
@@ -180,9 +184,7 @@ export default function ProductsPage() {
         const worksheet = workbook.Sheets[sheetName];
         const json = XLSX.utils.sheet_to_json(worksheet) as any[];
 
-        const batch = writeBatch(db);
-        json.forEach(row => {
-          const productData = {
+        const parsedProducts = json.map(row => ({
             name: row['Nama Produk'] || '',
             sku: row['SKU Gudang'] || null,
             category: row['Kategori'] || null,
@@ -190,29 +192,55 @@ export default function ProductsPage() {
             purchasePrice: Number(row['Harga Modal']) || 0,
             sellingPrice: Number(row['Harga Jual']) || 0,
             stock: Number(row['Stok']) || 0,
-          };
-          const docRef = doc(collection(db, "products"));
-          batch.set(docRef, {...productData, createdAt: serverTimestamp()});
-        });
-        
-        await batch.commit();
+        }));
 
-        toast({
-          title: "Sukses",
-          description: "Produk berhasil diimpor dari file Excel.",
-        });
-        fetchProducts();
+        setImportedProducts(parsedProducts);
+        setIsReviewDialogOpen(true);
         setIsImportDialogOpen(false);
+
       } catch (error) {
-        console.error("Error importing products:", error);
+        console.error("Error parsing Excel file:", error);
         toast({
-          title: "Error Impor",
-          description: "Gagal mengimpor produk. Pastikan format file benar.",
+          title: "Error Parsing",
+          description: "Gagal mem-parsing file Excel. Pastikan format file benar.",
           variant: "destructive",
         });
+      } finally {
+        if(fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
       }
     };
     reader.readAsArrayBuffer(file);
+  };
+  
+  const handleConfirmImport = async () => {
+    if (importedProducts.length === 0) return;
+
+    const batch = writeBatch(db);
+    importedProducts.forEach(productData => {
+        const docRef = doc(collection(db, "products"));
+        batch.set(docRef, { ...productData, createdAt: serverTimestamp() });
+    });
+
+    try {
+        await batch.commit();
+        toast({
+            title: "Sukses",
+            description: `${importedProducts.length} produk berhasil diimpor.`,
+        });
+        fetchProducts();
+    } catch (error) {
+        console.error("Error importing products:", error);
+        toast({
+            title: "Error Impor",
+            description: "Gagal menyimpan produk ke database.",
+            variant: "destructive",
+        });
+    } finally {
+        setIsReviewDialogOpen(false);
+        setImportedProducts([]);
+    }
   };
 
 
@@ -256,6 +284,7 @@ export default function ProductsPage() {
 
 
   return (
+    <>
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
@@ -283,7 +312,7 @@ export default function ProductsPage() {
                   </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
-                    <Input id="excel-file" type="file" accept=".xlsx, .xls" onChange={handleFileUpload} />
+                    <Input id="excel-file" type="file" ref={fileInputRef} accept=".xlsx, .xls" onChange={handleFileUpload} />
                 </div>
               </DialogContent>
             </Dialog>
@@ -444,5 +473,45 @@ export default function ProductsPage() {
         </div>
       </CardFooter>
     </Card>
+
+    <Dialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
+        <DialogContent className="max-w-4xl">
+            <DialogHeader>
+                <DialogTitle>Tinjau Impor Produk</DialogTitle>
+                <DialogDescription>
+                    Berikut adalah pratinjau produk yang akan diimpor. Konfirmasi jika data sudah benar.
+                </DialogDescription>
+            </DialogHeader>
+            <ScrollArea className="h-[50vh]">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Nama Produk</TableHead>
+                            <TableHead>SKU</TableHead>
+                            <TableHead>Kategori</TableHead>
+                            <TableHead>Stok</TableHead>
+                            <TableHead>Harga Jual</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {importedProducts.map((product, index) => (
+                            <TableRow key={index}>
+                                <TableCell>{product.name}</TableCell>
+                                <TableCell>{product.sku || '-'}</TableCell>
+                                <TableCell>{product.category || '-'}</TableCell>
+                                <TableCell>{product.stock}</TableCell>
+                                <TableCell>Rp {product.sellingPrice.toLocaleString("id-ID")}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </ScrollArea>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setIsReviewDialogOpen(false)}>Batal</Button>
+                <Button onClick={handleConfirmImport}>Konfirmasi & Impor {importedProducts.length} Produk</Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+    </>
   );
 }
