@@ -5,7 +5,7 @@ import * as React from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AppUser } from "@/lib/data";
 
@@ -35,15 +35,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (userDoc.exists()) {
             setAppUser(userDoc.data() as AppUser);
           } else {
-            // User exists in Auth, but not in Firestore.
-            // This could happen if the Firestore doc creation failed during registration.
-            console.error("User document not found in Firestore for UID:", user.uid);
-            setAppUser(null);
-            // Optional: You might want to log them out or redirect to an error page.
-            // For now, we just prevent access.
+            // User exists in Auth, but not in Firestore. Create the document.
+            console.warn("User document not found in Firestore for UID:", user.uid, "Creating it now.");
+            const newUser: AppUser = {
+              uid: user.uid,
+              name: user.displayName || "Pengguna Baru",
+              email: user.email || "",
+              role: "Kasir", // Default role
+            };
+            await setDoc(userDocRef, newUser);
+            setAppUser(newUser);
           }
         } catch (error) {
-            console.error("Error fetching user data:", error);
+            console.error("Error fetching or creating user data:", error);
             setAppUser(null);
         } finally {
             setIsLoading(false);
