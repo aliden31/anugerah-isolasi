@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -136,6 +137,28 @@ export default function SettingsPage() {
                 <SelectItem value="fixed">Jumlah Tetap (Rp)</SelectItem>
               </SelectContent>
             </Select>
+          </form>
+        </CardContent>
+        <CardFooter className="border-t px-6 py-4">
+          <Button>Simpan</Button>
+        </CardFooter>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Pajak (Tax)</CardTitle>
+          <CardDescription>
+            Atur tarif pajak default untuk transaksi.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form className="grid gap-4">
+            <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="ppn">PPN (%)</Label>
+                    <Input id="ppn" type="number" defaultValue="11" />
+                </div>
+            </div>
           </form>
         </CardContent>
         <CardFooter className="border-t px-6 py-4">
