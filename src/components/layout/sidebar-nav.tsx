@@ -84,7 +84,7 @@ export function SidebarNav({ userRole }: { userRole?: AppUser['role'] }) {
                  <div
                     className={cn(
                         "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all",
-                        (pathname.startsWith(item.href)) && "text-primary"
+                        pathname.startsWith(item.href) && "text-primary"
                     )}
                     >
                     <item.icon className="h-4 w-4" />
