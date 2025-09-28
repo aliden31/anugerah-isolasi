@@ -70,7 +70,7 @@ export default function SalesPage() {
   const [cart, setCart] = React.useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = React.useState("cash");
   const [selectedProductId, setSelectedProductId] = React.useState("");
-  const [selectedCustomerId, setSelectedCustomerId] = React.useState("");
+  const [selectedCustomerId, setSelectedCustomerId] = React.useState("general");
   const [settings, setSettings] = React.useState<AppSettings>({ ppnRate: 11 });
   const { toast } = useToast();
 
@@ -218,6 +218,11 @@ export default function SalesPage() {
             }
         });
         
+        const customerId = selectedCustomerId === 'general' ? null : selectedCustomerId;
+        const customerName = selectedCustomerId === 'general' 
+            ? 'Pelanggan Umum' 
+            : customers.find(c => c.id === selectedCustomerId)?.name;
+
         const salesRef = collection(db, "sales");
         addDoc(salesRef, {
             items: saleItems,
@@ -226,8 +231,8 @@ export default function SalesPage() {
             tax,
             total,
             paymentMethod,
-            customerId: selectedCustomerId || null,
-            customerName: customers.find(c => c.id === selectedCustomerId)?.name || 'Pelanggan Umum',
+            customerId: customerId,
+            customerName: customerName,
             date: serverTimestamp()
         });
         
@@ -238,7 +243,7 @@ export default function SalesPage() {
             description: "Pembayaran telah berhasil diproses.",
         });
         setCart([]);
-        setSelectedCustomerId("");
+        setSelectedCustomerId("general");
         fetchData(); 
     } catch (error) {
         console.error("Error processing payment: ", error);
@@ -271,7 +276,7 @@ export default function SalesPage() {
                             <SelectValue placeholder="Pilih pelanggan..." />
                         </SelectTrigger>
                         <SelectContent>
-                             <SelectItem value="">
+                             <SelectItem value="general">
                                 <div className="flex items-center gap-2">
                                     <Users className="h-4 w-4" /> Pelanggan Umum
                                 </div>
