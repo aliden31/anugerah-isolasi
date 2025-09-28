@@ -41,26 +41,28 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { usePathname } from "next/navigation";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { signOut } from "@/lib/firebase";
+import type { AppUser } from "@/lib/data";
 
-
-const navItems = [
-    { href: "/", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/products", label: "Produk", icon: Package },
-    { href: "/sales", label: "Penjualan", icon: ShoppingCart },
-    { href: "/sales-history", label: "Riwayat Penjualan", icon: History },
-    { href: "/purchases", label: "Pembelian", icon: ShoppingBasket },
-    { href: "/returns", label: "Retur", icon: Undo2 },
-    { href: "/expenses", label: "Pengeluaran", icon: CreditCard },
-    { href: "/customers", label: "Pelanggan", icon: Users },
-    { href: "/flash-sales", label: "Flash Sale", icon: Zap },
+const allNavItems = [
+    { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ["Admin", "Akuntan", "Kasir"] },
+    { href: "/products", label: "Produk", icon: Package, roles: ["Admin", "Akuntan"] },
+    { href: "/sales", label: "Penjualan", icon: ShoppingCart, roles: ["Admin", "Kasir"] },
+    { href: "/sales-history", label: "Riwayat Penjualan", icon: History, roles: ["Admin", "Akuntan"] },
+    { href: "/purchases", label: "Pembelian", icon: ShoppingBasket, roles: ["Admin", "Akuntan"] },
+    { href: "/returns", label: "Retur", icon: Undo2, roles: ["Admin", "Kasir"] },
+    { href: "/expenses", label: "Pengeluaran", icon: CreditCard, roles: ["Admin", "Akuntan"] },
+    { href: "/customers", label: "Pelanggan", icon: Users, roles: ["Admin", "Kasir"] },
+    { href: "/flash-sales", label: "Flash Sale", icon: Zap, roles: ["Admin"] },
 ];
 
 const avatar = PlaceHolderImages.find((img) => img.id === "user-avatar");
 
-export function Header() {
+export function Header({ userRole }: { userRole?: AppUser['role'] }) {
   const pathname = usePathname();
   const currentPath = pathname.split("/").filter(p => p);
-  const pageTitle = navItems.find(item => `/${currentPath[0]}` === item.href)?.label || "Dashboard";
+  
+  const navItems = allNavItems.filter(item => userRole && item.roles.includes(userRole));
+  const pageTitle = allNavItems.find(item => `/${currentPath[0]}` === item.href)?.label || "Dashboard";
 
 
   return (
@@ -106,13 +108,15 @@ export function Header() {
                     {item.label}
                 </Link>
             ))}
-             <Link
-                href="/settings"
-                className={`flex items-center gap-4 px-2.5 ${pathname === "/settings" ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-                <Settings className="h-5 w-5" />
-                Pengaturan
-            </Link>
+             {userRole === 'Admin' && (
+                <Link
+                    href="/settings"
+                    className={`flex items-center gap-4 px-2.5 ${pathname === "/settings" ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                >
+                    <Settings className="h-5 w-5" />
+                    Pengaturan
+                </Link>
+             )}
           </nav>
         </SheetContent>
       </Sheet>
@@ -162,12 +166,14 @@ export function Header() {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem asChild>
-            <Link href="/settings">
-                <Settings className="mr-2 h-4 w-4" />
-                Settings
-            </Link>
-          </DropdownMenuItem>
+          {userRole === 'Admin' && (
+            <DropdownMenuItem asChild>
+                <Link href="/settings">
+                    <Settings className="mr-2 h-4 w-4" />
+                    Settings
+                </Link>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem>Support</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => signOut()}>

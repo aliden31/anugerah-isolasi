@@ -5,21 +5,20 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { Header } from "@/components/layout/header";
 import { AuthProvider, useAuth } from "@/components/auth-provider";
+import type { AppUser } from "@/lib/data";
 
 function AppContent({ children }: { children: React.ReactNode }) {
     const { appUser } = useAuth();
-    // You can now use appUser?.role to conditionally render navigation or pages
-    // e.g. if (appUser?.role !== 'Admin') { return <AccessDenied /> }
 
     return (
        <>
         <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
           <TooltipProvider>
-            <SidebarNav />
+            <SidebarNav userRole={appUser?.role} />
           </TooltipProvider>
         </aside>
         <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-          <Header />
+          <Header userRole={appUser?.role} />
           <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
               {children}
           </main>

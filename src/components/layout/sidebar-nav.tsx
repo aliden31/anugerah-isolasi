@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -21,21 +22,23 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import type { AppUser } from "@/lib/data";
 
-const navItems = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/products", label: "Produk", icon: Package },
-  { href: "/sales", label: "Penjualan", icon: ShoppingCart },
-  { href: "/sales-history", label: "Riwayat Penjualan", icon: History },
-  { href: "/purchases", label: "Pembelian", icon: ShoppingBasket },
-  { href: "/returns", label: "Retur", icon: Undo2 },
-  { href: "/expenses", label: "Pengeluaran", icon: CreditCard },
-  { href: "/customers", label: "Pelanggan", icon: Users },
-  { href: "/flash-sales", label: "Flash Sale", icon: Zap },
+const allNavItems = [
+  { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ["Admin", "Akuntan", "Kasir"] },
+  { href: "/products", label: "Produk", icon: Package, roles: ["Admin", "Akuntan"] },
+  { href: "/sales", label: "Penjualan", icon: ShoppingCart, roles: ["Admin", "Kasir"] },
+  { href: "/sales-history", label: "Riwayat Penjualan", icon: History, roles: ["Admin", "Akuntan"] },
+  { href: "/purchases", label: "Pembelian", icon: ShoppingBasket, roles: ["Admin", "Akuntan"] },
+  { href: "/returns", label: "Retur", icon: Undo2, roles: ["Admin", "Kasir"] },
+  { href: "/expenses", label: "Pengeluaran", icon: CreditCard, roles: ["Admin", "Akuntan"] },
+  { href: "/customers", label: "Pelanggan", icon: Users, roles: ["Admin", "Kasir"] },
+  { href: "/flash-sales", label: "Flash Sale", icon: Zap, roles: ["Admin"] },
 ];
 
-export function SidebarNav() {
+export function SidebarNav({ userRole }: { userRole?: AppUser['role'] }) {
   const pathname = usePathname();
+  const navItems = allNavItems.filter(item => userRole && item.roles.includes(userRole));
 
   return (
     <nav className="flex flex-col items-center gap-4 px-2 sm:py-5">
@@ -79,6 +82,7 @@ export function SidebarNav() {
           <TooltipContent side="right">{item.label}</TooltipContent>
         </Tooltip>
       ))}
+      {userRole === 'Admin' && (
        <Tooltip>
           <TooltipTrigger asChild>
             <Link
@@ -94,6 +98,7 @@ export function SidebarNav() {
           </TooltipTrigger>
           <TooltipContent side="right">Pengaturan</TooltipContent>
         </Tooltip>
+      )}
     </nav>
   );
 }

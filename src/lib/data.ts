@@ -44,7 +44,7 @@ export type Customer = {
   createdAt: Date;
 };
 
-export type User = {
+export type AppUser = {
   uid: string;
   name: string;
   email: string;
