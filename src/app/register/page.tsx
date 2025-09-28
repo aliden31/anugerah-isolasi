@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,16 +14,53 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { auth } from "@/lib/firebase";
+import { useToast } from "@/hooks/use-toast";
+
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { toast } = useToast();
+  const [name, setName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [isLoading, setIsLoading] = React.useState(false);
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implement Firebase Authentication for registration
-    console.log("Registering...");
-    // For now, redirect to login
-    router.push("/login");
+    setIsLoading(true);
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      
+      if (auth.currentUser) {
+         await updateProfile(auth.currentUser, {
+            displayName: name,
+         });
+      }
+
+      toast({
+        title: "Sukses",
+        description: "Akun berhasil dibuat. Silakan login.",
+      });
+      router.push("/login");
+
+    } catch (error: any) {
+      console.error("Error registering:", error);
+      let errorMessage = "Terjadi kesalahan saat pendaftaran.";
+      if (error.code === 'auth/email-already-in-use') {
+        errorMessage = "Email ini sudah terdaftar.";
+      } else if (error.code === 'auth/weak-password') {
+        errorMessage = "Password terlalu lemah. Minimal 6 karakter.";
+      }
+      toast({
+        title: "Error Pendaftaran",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+        setIsLoading(false);
+    }
   };
 
   return (
@@ -54,7 +92,14 @@ export default function RegisterPage() {
           <CardContent className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="name">Nama</Label>
-              <Input id="name" placeholder="John Doe" required />
+              <Input 
+                id="name" 
+                placeholder="John Doe" 
+                required 
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                disabled={isLoading}
+              />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
@@ -63,16 +108,26 @@ export default function RegisterPage() {
                 type="email"
                 placeholder="m@example.com"
                 required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={isLoading}
               />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" required />
+              <Input 
+                id="password" 
+                type="password" 
+                required 
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={isLoading}
+              />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button className="w-full" type="submit">
-              Register
+            <Button className="w-full" type="submit" disabled={isLoading}>
+              {isLoading ? "Memproses..." : "Register"}
             </Button>
             <div className="text-center text-sm">
               Sudah punya akun?{" "}
