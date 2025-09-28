@@ -58,11 +58,9 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-2">
         {isLoading ? (
             <>
-                <Skeleton className="h-28" />
-                <Skeleton className="h-28" />
                 <Skeleton className="h-28" />
                 <Skeleton className="h-28" />
             </>
@@ -75,23 +73,11 @@ export default function DashboardPage() {
                     description="Total pendapatan dari penjualan hari ini"
                 />
                 <StatCard
-                    title="Saldo Kas/Bank"
-                    value="Rp 15.2M"
-                    icon={ArrowUp}
-                    description="+5.2% dari bulan lalu"
-                />
-                <StatCard
                     title="Stok Menipis"
                     value={lowStockProducts.length.toString()}
                     icon={AlertCircle}
                     description="Produk yang perlu di-restock"
                     className="text-destructive"
-                />
-                 <StatCard
-                    title="Piutang Jatuh Tempo"
-                    value="Rp 3.1M"
-                    icon={Package}
-                    description="Total piutang yang akan jatuh tempo"
                 />
             </>
         )}
