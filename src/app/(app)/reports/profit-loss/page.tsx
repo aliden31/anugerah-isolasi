@@ -40,6 +40,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog";
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -65,6 +73,7 @@ export default function ProfitLossPage() {
   const [isLoading, setIsLoading] = React.useState(false);
   const [reportData, setReportData] = React.useState<ReportData | null>(null);
   const { toast } = useToast();
+  const [isExportDialogOpen, setIsExportDialogOpen] = React.useState(false);
 
   const handleGenerateReport = async () => {
     if (!date?.from || !date?.to) {
@@ -149,9 +158,50 @@ export default function ProfitLossPage() {
   };
 
   const formatCurrency = (amount: number) => `Rp ${amount.toLocaleString("id-ID")}`;
+  
+  const generatePlainTextReport = () => {
+    if (!reportData || !date?.from || !date?.to) return "";
+
+    let text = `Laporan Laba Rugi\n`;
+    text += `Periode: ${format(date.from, "d MMM yyyy", { locale: id })} - ${format(date.to, "d MMM yyyy", { locale: id })}\n\n`;
+
+    text += `Pendapatan\n`;
+    text += `  Total Penjualan: ${formatCurrency(reportData.revenue)}\n\n`;
+
+    text += `Harga Pokok Penjualan (HPP)\n`;
+    text += `  Total HPP: (${formatCurrency(reportData.cogs)})\n\n`;
+
+    text += `LABA KOTOR: ${formatCurrency(reportData.grossProfit)}\n\n`;
+
+    text += `Beban Operasional\n`;
+    if(reportData.expenses.length > 0) {
+        reportData.expenses.forEach(expense => {
+            text += `  ${expense.name}: (${formatCurrency(expense.amount)})\n`;
+        });
+    } else {
+        text += `  Tidak ada beban operasional: (Rp 0)\n`;
+    }
+    text += `  Total Beban: (${formatCurrency(reportData.totalExpenses)})\n\n`;
+    
+    text += `LABA BERSIH: ${formatCurrency(reportData.netProfit)}`;
+
+    return text;
+  };
+
 
   return (
     <div className="grid gap-6">
+      <Dialog open={isExportDialogOpen} onOpenChange={setIsExportDialogOpen}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>Export Laporan Laba Rugi</DialogTitle>
+                  <DialogDescription>Salin teks di bawah ini dan tempel ke spreadsheet atau editor teks Anda.</DialogDescription>
+              </DialogHeader>
+              <pre className="mt-2 w-full whitespace-pre-wrap rounded-md bg-muted p-4 text-sm font-mono">
+                  {generatePlainTextReport()}
+              </pre>
+          </DialogContent>
+      </Dialog>
       <Card>
         <CardHeader>
           <CardTitle>Laporan Laba Rugi</CardTitle>
@@ -203,7 +253,7 @@ export default function ProfitLossPage() {
             <Button onClick={handleGenerateReport} disabled={isLoading}>
               {isLoading ? "Membuat..." : "Buat Laporan"}
             </Button>
-            <Button variant="outline" disabled={!reportData}>
+            <Button variant="outline" disabled={!reportData} onClick={() => setIsExportDialogOpen(true)}>
                 <Download className="mr-2 h-4 w-4" />
                 Export
             </Button>
@@ -294,3 +344,5 @@ export default function ProfitLossPage() {
     </div>
   );
 }
+
+    
