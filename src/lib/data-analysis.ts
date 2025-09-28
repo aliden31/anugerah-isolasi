@@ -1,0 +1,40 @@
+import type { Sale } from './data';
+import { format, subDays } from 'date-fns';
+import { id } from 'date-fns/locale';
+
+/**
+ * Aggregates sales data by day for a given date range.
+ * @param sales - An array of Sale objects.
+ * @param days - The number of days to look back from today.
+ * @returns An array of objects with 'name' (day) and 'total' (sales amount).
+ */
+export const getSalesByDateRange = (sales: Sale[], days: number) => {
+  const dateTotals: { [key: string]: number } = {};
+  const today = new Date();
+
+  // Initialize totals for the last `days` days to ensure they appear in the chart
+  for (let i = 0; i < days; i++) {
+    const date = subDays(today, i);
+    const dayName = format(date, 'eee', { locale: id });
+    if (!dateTotals[dayName]) {
+        dateTotals[dayName] = 0;
+    }
+  }
+
+  sales.forEach(sale => {
+    if (sale.date && sale.date.seconds) {
+      const saleDate = new Date(sale.date.seconds * 1000);
+      const dayName = format(saleDate, 'eee', { locale: id });
+      if (dayName in dateTotals) {
+        dateTotals[dayName] += sale.total;
+      }
+    }
+  });
+  
+  // Format for chart, ensuring correct order
+  return Array.from({ length: days }).map((_, i) => {
+      const date = subDays(today, days - 1 - i);
+      const name = format(date, 'eee', { locale: id });
+      return { name, total: dateTotals[name] || 0 };
+  });
+};
