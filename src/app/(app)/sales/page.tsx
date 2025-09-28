@@ -19,7 +19,8 @@ import {
   addDoc,
   serverTimestamp,
   writeBatch,
-  doc
+  doc,
+  getDoc,
 } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,7 +50,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import type { Product } from "@/lib/data";
+import type { Product, AppSettings } from "@/lib/data";
 import { Skeleton } from "@/components/ui/skeleton";
 
 type CartItem = Product & { quantity: number };
@@ -60,22 +61,29 @@ export default function SalesPage() {
   const [cart, setCart] = React.useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = React.useState("cash");
   const [selectedProductId, setSelectedProductId] = React.useState("");
+  const [settings, setSettings] = React.useState<AppSettings>({ ppnRate: 11 });
   const { toast } = useToast();
 
-  const fetchProducts = React.useCallback(async () => {
+  const fetchProductsAndSettings = React.useCallback(async () => {
     setIsLoadingProducts(true);
     try {
-      const querySnapshot = await getDocs(collection(db, "products"));
-      const productsData = querySnapshot.docs.map((doc) => ({
+      const productsSnapshot = await getDocs(collection(db, "products"));
+      const productsData = productsSnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
       })) as Product[];
       setProducts(productsData);
+
+      const settingsDoc = await getDoc(doc(db, "settings", "main"));
+      if (settingsDoc.exists()) {
+        setSettings(settingsDoc.data() as AppSettings);
+      }
+
     } catch (error) {
-      console.error("Error fetching products:", error);
+      console.error("Error fetching data:", error);
       toast({
         title: "Error",
-        description: "Gagal memuat data produk.",
+        description: "Gagal memuat data produk atau pengaturan.",
         variant: "destructive",
       });
     } finally {
@@ -84,15 +92,14 @@ export default function SalesPage() {
   }, [toast]);
 
   React.useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+    fetchProductsAndSettings();
+  }, [fetchProductsAndSettings]);
 
   const handleAddToCart = (productId: string) => {
     if (!productId) return;
     
     addToCart(productId);
     
-    // Reset the select value after adding to cart
     setSelectedProductId("");
   };
 
@@ -103,44 +110,21 @@ export default function SalesPage() {
     setCart((prevCart) => {
       const existingItem = prevCart.find((item) => item.id === productId);
       if (existingItem) {
-        // if (existingItem.quantity < product.stock) { // Allow selling out of stock
-          return prevCart.map((item) =>
-            item.id === productId
-              ? { ...item, quantity: item.quantity + 1 }
-              : item
-          );
-        // } else {
-        //   toast({ title: "Stok tidak cukup", variant: "destructive" });
-        //   return prevCart;
-        // }
+        return prevCart.map((item) =>
+          item.id === productId
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        );
       }
-    //   if (product.stock > 0) { // Allow selling out of stock
-        return [...prevCart, { ...product, quantity: 1 }];
-    //   } else {
-    //     toast({ title: "Stok habis", variant: "destructive" });
-    //     return prevCart;
-    //   }
+      return [...prevCart, { ...product, quantity: 1 }];
     });
   };
 
   const updateQuantity = (productId: string, quantity: number) => {
-    const product = products.find((p) => p.id === productId);
-    if (!product) return;
-
     if (quantity <= 0) {
       removeFromCart(productId);
       return;
     }
-
-    // if (quantity > product.stock) { // Allow selling out of stock
-    //   toast({ title: "Stok tidak cukup", description: `Stok tersisa: ${product.stock}`, variant: "destructive" });
-    //   setCart((prevCart) =>
-    //     prevCart.map((item) =>
-    //       item.id === productId ? { ...item, quantity: product.stock } : item
-    //     )
-    //   );
-    //   return;
-    // }
 
     setCart((prevCart) =>
       prevCart.map((item) =>
@@ -153,6 +137,15 @@ export default function SalesPage() {
     setCart((prevCart) => prevCart.filter((item) => item.id !== productId));
   };
 
+  const subtotal = cart.reduce(
+    (acc, item) => acc + item.sellingPrice * item.quantity,
+    0
+  );
+  const discount = 0; // Placeholder for discount logic
+  const tax = subtotal * ((settings.ppnRate || 0) / 100);
+  const total = subtotal - discount + tax;
+
+
   const processPayment = async () => {
     if (cart.length === 0) return;
     
@@ -161,9 +154,6 @@ export default function SalesPage() {
 
         const saleItems = cart.map(item => {
             const productRef = doc(db, "products", item.id);
-            // if (item.quantity > item.stock) { // Allow selling out of stock
-            //     throw new Error(`Stok tidak cukup untuk ${item.name}`);
-            // }
             batch.update(productRef, { stock: item.stock - item.quantity });
             return {
                 productId: item.id,
@@ -172,12 +162,13 @@ export default function SalesPage() {
                 sellingPrice: item.sellingPrice
             }
         });
-
+        
         const salesRef = collection(db, "sales");
         addDoc(salesRef, {
             items: saleItems,
             subtotal,
             discount,
+            tax,
             total,
             paymentMethod,
             date: serverTimestamp()
@@ -190,7 +181,7 @@ export default function SalesPage() {
             description: "Pembayaran telah berhasil diproses.",
         });
         setCart([]);
-        fetchProducts(); // Refresh product stock
+        fetchProductsAndSettings(); 
     } catch (error) {
         console.error("Error processing payment: ", error);
         toast({
@@ -201,13 +192,6 @@ export default function SalesPage() {
     }
   };
 
-
-  const subtotal = cart.reduce(
-    (acc, item) => acc + item.sellingPrice * item.quantity,
-    0
-  );
-  const discount = 0; // Placeholder for discount logic
-  const total = subtotal - discount;
 
   return (
     <div className="grid gap-4 md:grid-cols-3 md:gap-8">
@@ -229,8 +213,8 @@ export default function SalesPage() {
                     </SelectTrigger>
                     <SelectContent>
                     {products.map((product) => (
-                        <SelectItem key={product.id} value={product.id} /*disabled={product.stock === 0}*/>
-                        {product.name} ({product.stock})
+                        <SelectItem key={product.id} value={product.id}>
+                        {product.name} (Stok: {product.stock})
                         </SelectItem>
                     ))}
                     </SelectContent>
@@ -339,6 +323,10 @@ export default function SalesPage() {
             <div className="flex justify-between">
               <span>Diskon</span>
               <span>- Rp {discount.toLocaleString("id-ID")}</span>
+            </div>
+             <div className="flex justify-between">
+              <span>PPN ({settings.ppnRate || 0}%)</span>
+              <span>Rp {tax.toLocaleString("id-ID")}</span>
             </div>
             <Separator />
             <div className="flex justify-between font-semibold text-lg">

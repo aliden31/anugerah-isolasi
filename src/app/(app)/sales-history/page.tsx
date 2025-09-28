@@ -39,6 +39,7 @@ import type { Sale } from "@/lib/data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
+import { Separator } from "@/components/ui/separator";
 
 export default function SalesHistoryPage() {
   const [sales, setSales] = React.useState<Sale[]>([]);
@@ -78,7 +79,7 @@ export default function SalesHistoryPage() {
   };
   
   const formatCurrency = (amount: number) => {
-    return `Rp ${amount.toLocaleString("id-ID")}`;
+    return `Rp ${Number(amount || 0).toLocaleString("id-ID")}`;
   };
   
   const getPaymentMethodLabel = (method: string) => {
@@ -148,7 +149,8 @@ export default function SalesHistoryPage() {
                                 </div>
                            ))}
                         </div>
-                         <div className="flex flex-col gap-1 border-t pt-2 mt-2">
+                        <Separator />
+                         <div className="flex flex-col gap-1">
                             <div className="flex justify-between text-sm">
                                 <span className="text-muted-foreground">Subtotal</span>
                                 <span>{formatCurrency(sale.subtotal)}</span>
@@ -157,6 +159,11 @@ export default function SalesHistoryPage() {
                                 <span className="text-muted-foreground">Diskon</span>
                                 <span>-{formatCurrency(sale.discount)}</span>
                             </div>
+                            <div className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">PPN</span>
+                                <span>{formatCurrency(sale.tax)}</span>
+                            </div>
+                             <Separator className="my-1" />
                             <div className="flex justify-between font-bold text-base">
                                 <span>Total</span>
                                 <span>{formatCurrency(sale.total)}</span>

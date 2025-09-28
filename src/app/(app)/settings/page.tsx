@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, writeBatch } from "firebase/firestore";
+import { collection, getDocs, doc, setDoc, getDoc } from "firebase/firestore";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,9 +35,59 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import type { AppSettings } from "@/lib/data";
+import { Skeleton } from "@/components/ui/skeleton";
+
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const [settings, setSettings] = React.useState<AppSettings>({ ppnRate: 11, storeName: "Anugerah Isolasi Mandiri" });
+  const [isLoading, setIsLoading] = React.useState(true);
+
+  const fetchSettings = React.useCallback(async () => {
+    setIsLoading(true);
+    try {
+        const docRef = doc(db, "settings", "main");
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            setSettings(docSnap.data() as AppSettings);
+        }
+    } catch (error) {
+        console.error("Error fetching settings:", error);
+        toast({ title: "Error", description: "Gagal memuat pengaturan.", variant: "destructive" });
+    } finally {
+        setIsLoading(false);
+    }
+  }, [toast]);
+
+  React.useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
+
+
+  const handleSettingsChange = (key: keyof AppSettings, value: any) => {
+      setSettings(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleSaveSettings = async (keys: (keyof AppSettings)[]) => {
+    try {
+      const settingsRef = doc(db, "settings", "main");
+      const dataToSave: Partial<AppSettings> = {};
+      keys.forEach(key => {
+        dataToSave[key] = settings[key] as any;
+      });
+      
+      await setDoc(settingsRef, dataToSave, { merge: true });
+      
+      toast({
+        title: "Sukses",
+        description: "Pengaturan berhasil disimpan.",
+      });
+    } catch (error) {
+       console.error("Error saving settings:", error);
+       toast({ title: "Error", description: "Gagal menyimpan pengaturan.", variant: "destructive" });
+    }
+  };
 
   const handleDeleteDatabase = async () => {
     try {
@@ -46,7 +96,7 @@ export default function SettingsPage() {
         description: "Harap tunggu sebentar.",
       });
 
-      const collectionsToDelete = ["products", "sales"];
+      const collectionsToDelete = ["products", "sales", "customers", "chartOfAccounts"];
       const batch = writeBatch(db);
 
       for (const collectionName of collectionsToDelete) {
@@ -63,7 +113,6 @@ export default function SettingsPage() {
         description: "Semua data telah berhasil dihapus.",
       });
       
-      // Optionally, refresh the page or redirect to reflect changes
       window.location.reload();
 
     } catch (error) {
@@ -78,6 +127,10 @@ export default function SettingsPage() {
 
   return (
     <div className="grid gap-6">
+    {isLoading ? (
+        Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-48 w-full" />)
+    ) : (
+    <>
       <Card>
         <CardHeader>
           <CardTitle>Nama Toko</CardTitle>
@@ -86,17 +139,16 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form>
             <Label htmlFor="storeName">Nama Toko</Label>
             <Input
               name="storeName"
               id="storeName"
-              defaultValue="Anugerah Isolasi Mandiri"
+              value={settings.storeName || ""}
+              onChange={(e) => handleSettingsChange('storeName', e.target.value)}
             />
-          </form>
         </CardContent>
         <CardFooter className="border-t px-6 py-4">
-          <Button>Simpan</Button>
+          <Button onClick={() => handleSaveSettings(['storeName'])}>Simpan</Button>
         </CardFooter>
       </Card>
 
@@ -126,9 +178,11 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-4">
             <Label htmlFor="discountType">Tipe Diskon</Label>
-            <Select defaultValue="percentage">
+            <Select 
+              value={settings.discountType || 'percentage'} 
+              onValueChange={(value: AppSettings['discountType']) => handleSettingsChange('discountType', value)}
+            >
               <SelectTrigger id="discountType">
                 <SelectValue placeholder="Pilih tipe diskon" />
               </SelectTrigger>
@@ -137,10 +191,9 @@ export default function SettingsPage() {
                 <SelectItem value="fixed">Jumlah Tetap (Rp)</SelectItem>
               </SelectContent>
             </Select>
-          </form>
         </CardContent>
         <CardFooter className="border-t px-6 py-4">
-          <Button>Simpan</Button>
+          <Button onClick={() => handleSaveSettings(['discountType'])}>Simpan</Button>
         </CardFooter>
       </Card>
 
@@ -152,17 +205,18 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="grid gap-4">
-            <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                    <Label htmlFor="ppn">PPN (%)</Label>
-                    <Input id="ppn" type="number" defaultValue="11" />
-                </div>
+            <div className="grid gap-2">
+                <Label htmlFor="ppn">PPN (%)</Label>
+                <Input 
+                  id="ppn" 
+                  type="number" 
+                  value={settings.ppnRate || 11}
+                  onChange={(e) => handleSettingsChange('ppnRate', Number(e.target.value))}
+                />
             </div>
-          </form>
         </CardContent>
         <CardFooter className="border-t px-6 py-4">
-          <Button>Simpan</Button>
+          <Button onClick={() => handleSaveSettings(['ppnRate'])}>Simpan</Button>
         </CardFooter>
       </Card>
 
@@ -170,7 +224,7 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>Manajemen Database</CardTitle>
           <CardDescription>
-            Tindakan ini akan menghapus semua data produk dan penjualan Anda
+            Tindakan ini akan menghapus semua data inti aplikasi Anda
             secara permanen.
           </CardDescription>
         </CardHeader>
@@ -183,7 +237,7 @@ export default function SettingsPage() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Apakah Anda benar-benar yakin?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Tindakan ini tidak dapat dibatalkan. Ini akan menghapus semua data produk dan penjualan secara permanen dari server Anda.
+                  Tindakan ini tidak dapat dibatalkan. Ini akan menghapus data produk, penjualan, pelanggan, dan bagan akun secara permanen.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -196,6 +250,8 @@ export default function SettingsPage() {
           </AlertDialog>
         </CardContent>
       </Card>
+      </>
+    )}
     </div>
   );
 }

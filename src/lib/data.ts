@@ -21,6 +21,7 @@ export type Sale = {
   }[];
   subtotal: number;
   discount: number;
+  tax: number;
   total: number;
   paymentMethod: string;
   date: {
@@ -58,6 +59,13 @@ export type ChartOfAccount = {
   name: string;
   type: string;
   createdAt: Date;
+};
+
+export type AppSettings = {
+  id?: string;
+  storeName?: string;
+  ppnRate?: number;
+  discountType?: 'percentage' | 'fixed';
 };
 
 
