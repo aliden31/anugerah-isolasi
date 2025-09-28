@@ -1,3 +1,4 @@
+
 export type Product = {
   id: string;
   name: string;
@@ -142,5 +143,3 @@ export const getSalesByItem = (sales: Sale[]) => {
 
     return Object.entries(salesByItem).map(([name, total]) => ({ name, total }));
 };
-
-    
