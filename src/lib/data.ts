@@ -49,6 +49,22 @@ export type Purchase = {
   notes?: string;
 };
 
+export type Return = {
+  id: string;
+  originalSaleId: string;
+  date: {
+    seconds: number;
+    nanoseconds: number;
+  };
+  items: {
+    productId: string;
+    productName: string;
+    quantity: number;
+    refundAmount: number;
+  }[];
+  totalRefund: number;
+}
+
 
 export type Expense = {
     id: string;

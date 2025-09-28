@@ -9,6 +9,7 @@ import {
   query,
   orderBy,
 } from "firebase/firestore";
+import { Copy } from "lucide-react";
 
 import {
   Card,
@@ -40,6 +41,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 
 export default function SalesHistoryPage() {
   const [sales, setSales] = React.useState<Sale[]>([]);
@@ -91,19 +93,28 @@ export default function SalesHistoryPage() {
     }
   }
 
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+        title: "Disalin",
+        description: "ID Penjualan disalin ke clipboard.",
+    });
+  }
+
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Riwayat Penjualan</CardTitle>
         <CardDescription>
-          Lihat semua transaksi penjualan yang telah terjadi.
+          Lihat semua transaksi penjualan yang telah terjadi. Klik baris untuk detail.
         </CardDescription>
       </CardHeader>
       <CardContent>
       <Table>
           <TableHeader>
             <TableRow>
+              <TableHead>ID Penjualan</TableHead>
               <TableHead>Tanggal</TableHead>
               <TableHead>Total</TableHead>
               <TableHead>Metode Pembayaran</TableHead>
@@ -114,6 +125,7 @@ export default function SalesHistoryPage() {
             {isLoading ? (
               Array.from({ length: 10 }).map((_, i) => (
                 <TableRow key={i}>
+                  <TableCell><Skeleton className="h-4 w-32" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-48" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-24" /></TableCell>
@@ -125,6 +137,7 @@ export default function SalesHistoryPage() {
                 <Dialog key={sale.id}>
                     <DialogTrigger asChild>
                         <TableRow className="cursor-pointer">
+                             <TableCell className="font-mono">{sale.id}</TableCell>
                             <TableCell className="font-medium">{formatDate(sale.date)}</TableCell>
                             <TableCell>{formatCurrency(sale.total)}</TableCell>
                             <TableCell><Badge variant="secondary">{getPaymentMethodLabel(sale.paymentMethod)}</Badge></TableCell>
@@ -134,9 +147,15 @@ export default function SalesHistoryPage() {
                     <DialogContent className="sm:max-w-md">
                         <DialogHeader>
                             <DialogTitle>Detail Transaksi</DialogTitle>
-                            <DialogDescription>
-                                {formatDate(sale.date)}
-                            </DialogDescription>
+                            <div className="flex items-center gap-2">
+                                <DialogDescription>
+                                    ID: {sale.id}
+                                </DialogDescription>
+                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => copyToClipboard(sale.id)}>
+                                    <Copy className="h-4 w-4" />
+                                </Button>
+                            </div>
+                            <p className="text-sm text-muted-foreground">{formatDate(sale.date)}</p>
                         </DialogHeader>
                         <div className="flex flex-col gap-2">
                            {sale.items.map((item, index) => (
@@ -175,7 +194,7 @@ export default function SalesHistoryPage() {
               ))
             ) : (
                 <TableRow>
-                    <TableCell colSpan={4} className="h-24 text-center">
+                    <TableCell colSpan={5} className="h-24 text-center">
                         Belum ada riwayat penjualan.
                     </TableCell>
                 </TableRow>
