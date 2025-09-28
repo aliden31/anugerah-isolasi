@@ -30,12 +30,12 @@ export function Header({ userRole }: { userRole?: AppUser["role"] }) {
         <SheetTrigger asChild>
           <Button size="icon" variant="outline" className="sm:hidden">
             <PanelLeft className="h-5 w-5" />
-            <span className="sr-only">Toggle Menu</span>
+            <span className="sr-only">Buka Menu</span>
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="sm:max-w-xs p-0">
-           <SheetHeader className="p-4">
-              <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+           <SheetHeader>
+              <SheetTitle className="sr-only">Menu Navigasi</SheetTitle>
             </SheetHeader>
            <SidebarNav userRole={userRole} />
         </SheetContent>
@@ -58,25 +58,25 @@ export function Header({ userRole }: { userRole?: AppUser["role"] }) {
                 className="overflow-hidden rounded-full"
               />
             )}
-            <span className="sr-only">Toggle user menu</span>
+            <span className="sr-only">Buka menu pengguna</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuLabel>Akun Saya</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {userRole === "Admin" && (
             <DropdownMenuItem asChild>
               <Link href="/settings">
                 <Settings className="mr-2 h-4 w-4" />
-                Settings
+                Pengaturan
               </Link>
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem>Support</DropdownMenuItem>
+          <DropdownMenuItem>Bantuan</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => signOut()}>
             <LogOut className="mr-2 h-4 w-4" />
-            Logout
+            Keluar
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

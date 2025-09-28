@@ -199,14 +199,14 @@ export default function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Pajak (Tax)</CardTitle>
+          <CardTitle>Pajak Pertambahan Nilai (PPN)</CardTitle>
           <CardDescription>
-            Atur tarif pajak default untuk transaksi.
+            Atur tarif PPN default untuk transaksi.
           </CardDescription>
         </CardHeader>
         <CardContent>
             <div className="grid gap-2">
-                <Label htmlFor="ppn">PPN (%)</Label>
+                <Label htmlFor="ppn">Tarif PPN (%)</Label>
                 <Input 
                   id="ppn" 
                   type="number" 
@@ -222,16 +222,16 @@ export default function SettingsPage() {
 
       <Card className="border-destructive">
         <CardHeader>
-          <CardTitle>Manajemen Database</CardTitle>
+          <CardTitle>Manajemen Data</CardTitle>
           <CardDescription>
-            Tindakan ini akan menghapus semua data inti aplikasi Anda
-            secara permanen.
+            Tindakan di area ini berisiko tinggi dan tidak dapat dibatalkan.
+            Ini akan menghapus semua data inti aplikasi Anda secara permanen.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive">Hapus Semua Data</Button>
+              <Button variant="destructive">Hapus Semua Data Aplikasi</Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -243,7 +243,7 @@ export default function SettingsPage() {
               <AlertDialogFooter>
                 <AlertDialogCancel>Batal</AlertDialogCancel>
                 <AlertDialogAction onClick={handleDeleteDatabase}>
-                  Ya, Hapus Semua
+                  Ya, Saya Mengerti, Hapus Semua Data
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
