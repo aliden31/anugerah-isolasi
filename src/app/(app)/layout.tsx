@@ -9,23 +9,28 @@ import type { AppUser } from "@/lib/data";
 function AppContent({ children }: { children: React.ReactNode }) {
     const { appUser } = useAuth();
 
-    // Render nothing if appUser is not yet available, AuthProvider will handle loading/redirects
+    // AuthProvider handles the main loading state. 
+    // We can return null here and wait for appUser to be resolved.
     if (!appUser) {
         return null;
     }
 
     return (
-       <>
-        <aside className="fixed inset-y-0 left-0 z-10 hidden w-60 flex-col border-r bg-background sm:flex">
-            <SidebarNav userRole={appUser?.role} />
+      <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
+        <aside className="hidden border-r bg-muted/40 md:block">
+          <div className="flex h-full max-h-screen flex-col gap-2">
+            <div className="flex-1">
+              <SidebarNav userRole={appUser.role} className="p-4" />
+            </div>
+          </div>
         </aside>
-        <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-60">
-          <Header userRole={appUser?.role} />
-          <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
+        <div className="flex flex-col">
+          <Header userRole={appUser.role} />
+          <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
               {children}
           </main>
         </div>
-       </>
+       </div>
     )
 }
 
@@ -36,9 +41,7 @@ export default function AppLayout({
 }>) {
   return (
     <AuthProvider>
-      <div className="flex min-h-screen w-full flex-col bg-muted/40">
         <AppContent>{children}</AppContent>
-      </div>
     </AuthProvider>
   );
 }

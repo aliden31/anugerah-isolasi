@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -19,6 +18,13 @@ import {
   Wallet,
   FileText
 } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+
 
 import { cn } from "@/lib/utils";
 import type { AppUser } from "@/lib/data";
@@ -47,86 +53,86 @@ const allNavItems = [
   { href: "/flash-sales", label: "Flash Sale", icon: Zap, roles: ["Admin"] },
 ];
 
-export function SidebarNav({ userRole }: { userRole?: AppUser['role'] }) {
+export function SidebarNav({ userRole, className }: { userRole?: AppUser['role'], className?: string }) {
   const pathname = usePathname();
   const navItems = allNavItems.filter(item => userRole && item.roles.includes(userRole));
+  
+  const parentPath = `/${pathname.split('/')[1]}`;
 
   return (
-    <nav className="flex flex-col items-start gap-2 px-2 sm:py-5 w-full">
-      <Link
+    <nav className={cn("grid items-start gap-2 text-sm font-medium", className)}>
+       <Link
         href="#"
-        className="group flex h-9 shrink-0 items-center justify-start gap-2 rounded-full px-2 bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:text-base w-full"
+        className="group flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-4 text-lg font-semibold text-primary-foreground md:h-8 md:text-base mb-4"
       >
-        <div className="h-9 w-9 md:h-8 md:w-8 flex items-center justify-center">
-            <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-5 w-5 transition-all group-hover:scale-110"
-            >
-            <path d="M2.5 4.81v14.38" />
-            <path d="M21.5 4.81v14.38" />
-            <path d="M12 2.5v19" />
-            <path d="M4.81 21.5h14.38" />
-            <path d="M4.81 2.5h14.38" />
-            </svg>
-        </div>
-        <span className="font-semibold text-sm">Anugerah Isolasi</span>
+        <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-5 w-5 transition-all group-hover:scale-110"
+        >
+        <path d="M2.5 4.81v14.38" />
+        <path d="M21.5 4.81v14.38" />
+        <path d="M12 2.5v19" />
+        <path d="M4.81 21.5h14.38" />
+        <path d="M4.81 2.5h14.38" />
+        </svg>
+        <span className="sr-only">Anugerah Isolasi</span>
       </Link>
-      <div className="flex flex-col gap-1 w-full">
-      {navItems.map((item) => (
-         item.subItems ? (
-             <div key={item.href} className="w-full">
-                 <div
-                    className={cn(
-                        "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all",
-                        pathname.startsWith(item.href) && "text-primary"
-                    )}
+      
+      <Accordion type="single" collapsible defaultValue={parentPath} className="w-full">
+         {navItems.map((item) => (
+          item.subItems ? (
+              <AccordionItem value={item.href} key={item.href} className="border-none">
+                <AccordionTrigger className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary hover:no-underline",
+                  pathname.startsWith(item.href) && "text-primary"
+                )}>
+                  <item.icon className="h-4 w-4" />
+                  {item.label}
+                </AccordionTrigger>
+                <AccordionContent className="pl-8">
+                  {item.subItems.map(subItem => (
+                    <Link
+                      key={subItem.href}
+                      href={subItem.href}
+                      className={cn(
+                        "mt-1 flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
+                        pathname === subItem.href && "text-primary bg-muted"
+                      )}
                     >
-                    <item.icon className="h-4 w-4" />
-                    {item.label}
-                </div>
-                <div className="flex flex-col gap-1 w-full pl-7">
-                    {item.subItems.map(subItem => (
-                         <Link
-                            key={subItem.href}
-                            href={subItem.href}
-                             className={cn(
-                                "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary text-sm",
-                                pathname === subItem.href && "bg-muted text-primary"
-                            )}
-                         >
-                         {subItem.label}
-                        </Link>
-                    ))}
-                </div>
-             </div>
-         ) : (
+                      {subItem.label}
+                    </Link>
+                  ))}
+                </AccordionContent>
+              </AccordionItem>
+          ) : (
             <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
-                    pathname === item.href && "bg-muted text-primary"
-                )}
-                >
-                <item.icon className="h-4 w-4" />
-                {item.label}
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
+                pathname === item.href && "text-primary bg-muted"
+              )}
+            >
+              <item.icon className="h-4 w-4" />
+              {item.label}
             </Link>
-         )
-      ))}
-      </div>
+          )
+        ))}
+      </Accordion>
+
       {userRole === 'Admin' && (
-        <div className="mt-auto flex flex-col gap-1 w-full">
+        <div className="mt-auto">
              <Link
               href="/settings"
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
-                 pathname === "/settings" && "bg-muted text-primary"
+                 pathname === "/settings" && "text-primary bg-muted"
               )}
             >
               <Settings className="h-4 w-4" />
