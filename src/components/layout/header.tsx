@@ -11,6 +11,9 @@ import {
   CreditCard,
   Undo2,
   Zap,
+  Users,
+  ShoppingBasket,
+  History,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -40,8 +43,11 @@ const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
     { href: "/products", label: "Produk", icon: Package },
     { href: "/sales", label: "Penjualan", icon: ShoppingCart },
+    { href: "/sales-history", label: "Riwayat Penjualan", icon: History },
+    { href: "/purchases", label: "Pembelian", icon: ShoppingBasket },
     { href: "/returns", label: "Retur", icon: Undo2 },
     { href: "/expenses", label: "Pengeluaran", icon: CreditCard },
+    { href: "/customers", label: "Pelanggan", icon: Users },
     { href: "/flash-sales", label: "Flash Sale", icon: Zap },
     { href: "/settings", label: "Pengaturan", icon: Settings },
 ];
