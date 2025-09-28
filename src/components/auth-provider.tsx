@@ -1,22 +1,51 @@
-
 "use client";
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { onAuthStateChanged, type User } from "firebase/auth";
+import { auth, db } from "@/lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { User as AppUser } from "@/lib/data";
+
+interface AuthContextType {
+  user: User | null;
+  appUser: AppUser | null;
+  isLoading: boolean;
+}
+
+const AuthContext = React.createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const [user, setUser] = React.useState<User | null>(null);
+  const [appUser, setAppUser] = React.useState<AppUser | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (!user) {
         router.replace("/login");
-      } else {
+        setUser(null);
+        setAppUser(null);
         setIsLoading(false);
+      } else {
+        setUser(user);
+        try {
+          const userDocRef = doc(db, "users", user.uid);
+          const userDoc = await getDoc(userDocRef);
+          if (userDoc.exists()) {
+            setAppUser(userDoc.data() as AppUser);
+          } else {
+             // Handle case where user exists in Auth but not in Firestore
+             setAppUser(null);
+          }
+        } catch (error) {
+            console.error("Error fetching user role:", error);
+            setAppUser(null);
+        } finally {
+            setIsLoading(false);
+        }
       }
     });
 
@@ -24,7 +53,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, [router]);
 
-  if (isLoading) {
+  if (isLoading || (auth.currentUser && !appUser)) { // Also wait for appUser to be loaded
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">
          <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
@@ -55,5 +84,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return <>{children}</>;
+  const value = { user, appUser, isLoading };
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export const useAuth = () => {
+    const context = React.useContext(AuthContext);
+    if (context === undefined) {
+        throw new Error("useAuth must be used within an AuthProvider");
+    }
+    return context;
 }

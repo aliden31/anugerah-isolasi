@@ -44,6 +44,13 @@ export type Customer = {
   createdAt: Date;
 };
 
+export type User = {
+  uid: string;
+  name: string;
+  email: string;
+  role: 'Admin' | 'Akuntan' | 'Kasir';
+}
+
 
 // This function will be updated to use live sales data
 export const getSalesByItem = (sales: Sale[]) => {

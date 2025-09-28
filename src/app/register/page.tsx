@@ -15,8 +15,9 @@ import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
+import { doc, setDoc } from "firebase/firestore";
 
 
 export default function RegisterPage() {
@@ -32,12 +33,21 @@ export default function RegisterPage() {
     setIsLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
       
-      if (auth.currentUser) {
-         await updateProfile(auth.currentUser, {
-            displayName: name,
-         });
-      }
+      // Update profile
+      await updateProfile(user, {
+        displayName: name,
+      });
+
+      // Create user document in Firestore with a default role
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        name: name,
+        email: email,
+        role: "Kasir", // Default role
+      });
+
 
       toast({
         title: "Sukses",
