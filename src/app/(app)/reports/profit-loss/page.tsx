@@ -1,0 +1,282 @@
+
+"use client";
+
+import * as React from "react";
+import { DateRange } from "react-day-picker";
+import { addDays, format, subDays } from "date-fns";
+import { id } from "date-fns/locale";
+import { Calendar as CalendarIcon, Download } from "lucide-react";
+
+import { db } from "@/lib/firebase";
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+  Timestamp,
+} from "firebase/firestore";
+
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  CardFooter,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import type { Sale, Expense } from "@/lib/data";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Separator } from "@/components/ui/separator";
+
+// Data types for the report
+type ReportData = {
+  revenue: number;
+  cogs: number;
+  grossProfit: number;
+  expenses: { name: string; amount: number }[];
+  totalExpenses: number;
+  netProfit: number;
+};
+
+export default function ProfitLossPage() {
+  const [date, setDate] = React.useState<DateRange | undefined>({
+    from: subDays(new Date(), 29),
+    to: new Date(),
+  });
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [reportData, setReportData] = React.useState<ReportData | null>(null);
+  const { toast } = useToast();
+
+  const handleGenerateReport = async () => {
+    if (!date?.from || !date?.to) {
+      toast({
+        title: "Error",
+        description: "Silakan pilih rentang tanggal.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    setReportData(null);
+
+    try {
+      const from = Timestamp.fromDate(date.from);
+      const to = Timestamp.fromDate(date.to);
+
+      // Fetch Sales
+      const salesQuery = query(collection(db, "sales"), where("date", ">=", from), where("date", "<=", to));
+      const salesSnapshot = await getDocs(salesQuery);
+      const salesData = salesSnapshot.docs.map(doc => doc.data() as Sale);
+
+      // Fetch Expenses
+      const expensesQuery = query(collection(db, "expenses"), where("date", ">=", from), where("date", "<=", to));
+      const expensesSnapshot = await getDocs(expensesQuery);
+      const expensesData = expensesSnapshot.docs.map(doc => doc.data() as Expense);
+
+      // Calculate Metrics
+      const revenue = salesData.reduce((acc, sale) => acc + sale.total, 0);
+      
+      // NOTE: This is a simplified COGS calculation. A more accurate one would require tracking purchase price per item at time of sale.
+      // Here we assume the product's current purchase price applies to all sales in the period.
+      // This is a known limitation and can be improved with a more detailed data structure.
+      let cogs = 0;
+      const productPurchasePrices: { [key: string]: number } = {};
+
+      for (const sale of salesData) {
+          for (const item of sale.items) {
+            if(!productPurchasePrices[item.productId]) {
+                const productDoc = await getDoc(doc(db, "products", item.productId));
+                if(productDoc.exists()) {
+                    productPurchasePrices[item.productId] = productDoc.data().purchasePrice || 0;
+                }
+            }
+            cogs += (productPurchasePrices[item.productId] || 0) * item.quantity;
+          }
+      }
+
+      const grossProfit = revenue - cogs;
+      const totalExpenses = expensesData.reduce((acc, expense) => acc + expense.amount, 0);
+      const netProfit = grossProfit - totalExpenses;
+
+      setReportData({
+        revenue,
+        cogs,
+        grossProfit,
+        expenses: expensesData.map(e => ({ name: e.name, amount: e.amount })),
+        totalExpenses,
+        netProfit,
+      });
+
+    } catch (error) {
+      console.error("Error generating report: ", error);
+      toast({
+        title: "Error",
+        description: "Gagal membuat laporan.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const formatCurrency = (amount: number) => `Rp ${amount.toLocaleString("id-ID")}`;
+
+  return (
+    <div className="grid gap-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Laporan Laba Rugi</CardTitle>
+          <CardDescription>
+            Pilih rentang tanggal untuk melihat kinerja keuangan bisnis Anda.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className={cn("grid gap-2")}>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    id="date"
+                    variant={"outline"}
+                    className={cn(
+                      "w-[300px] justify-start text-left font-normal",
+                      !date && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {date?.from ? (
+                      date.to ? (
+                        <>
+                          {format(date.from, "LLL dd, y")} -{" "}
+                          {format(date.to, "LLL dd, y")}
+                        </>
+                      ) : (
+                        format(date.from, "LLL dd, y")
+                      )
+                    ) : (
+                      <span>Pilih tanggal</span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    initialFocus
+                    mode="range"
+                    defaultMonth={date?.from}
+                    selected={date}
+                    onSelect={setDate}
+                    numberOfMonths={2}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+            <Button onClick={handleGenerateReport} disabled={isLoading}>
+              {isLoading ? "Membuat..." : "Buat Laporan"}
+            </Button>
+            <Button variant="outline" disabled={!reportData}>
+                <Download className="mr-2 h-4 w-4" />
+                Export
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {isLoading && (
+        <Card>
+          <CardContent className="p-6">
+            <Skeleton className="h-96 w-full" />
+          </CardContent>
+        </Card>
+      )}
+      
+      {reportData && (
+          <Card>
+            <CardHeader>
+                <CardTitle>Laporan Laba Rugi</CardTitle>
+                <CardDescription>
+                    Periode: {date?.from && format(date.from, "d MMM yyyy")} - {date?.to && format(date.to, "d MMM yyyy")}
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableBody>
+                        <TableRow className="bg-muted/50 hover:bg-muted/50">
+                            <TableHead className="font-bold">Pendapatan</TableHead>
+                            <TableHead></TableHead>
+                        </TableRow>
+                        <TableRow>
+                            <TableCell className="pl-8">Total Penjualan</TableCell>
+                            <TableCell className="text-right">{formatCurrency(reportData.revenue)}</TableCell>
+                        </TableRow>
+
+                         <TableRow className="bg-muted/50 hover:bg-muted/50">
+                            <TableHead className="font-bold">Harga Pokok Penjualan (HPP)</TableHead>
+                            <TableHead></TableHead>
+                        </TableRow>
+                         <TableRow>
+                            <TableCell className="pl-8">Total HPP</TableCell>
+                            <TableCell className="text-right">({formatCurrency(reportData.cogs)})</TableCell>
+                        </TableRow>
+                        
+                         <TableRow className="border-t-2 border-primary">
+                            <TableCell className="font-bold">LABA KOTOR</TableCell>
+                            <TableCell className="text-right font-bold">{formatCurrency(reportData.grossProfit)}</TableCell>
+                        </TableRow>
+
+                        <TableRow className="bg-muted/50 hover:bg-muted/50">
+                            <TableHead className="font-bold">Beban Operasional</TableHead>
+                            <TableHead></TableHead>
+                        </TableRow>
+                        {reportData.expenses.map((expense, index) => (
+                             <TableRow key={index}>
+                                <TableCell className="pl-8">{expense.name}</TableCell>
+                                <TableCell className="text-right">({formatCurrency(expense.amount)})</TableCell>
+                            </TableRow>
+                        ))}
+                         <TableRow>
+                            <TableCell className="pl-8 font-semibold">Total Beban</TableCell>
+                            <TableCell className="text-right font-semibold">({formatCurrency(reportData.totalExpenses)})</TableCell>
+                        </TableRow>
+
+                        <TableRow className="border-t-2 border-primary">
+                            <TableCell className="font-bold text-lg">LABA BERSIH</TableCell>
+                            <TableCell className="text-right font-bold text-lg">{formatCurrency(reportData.netProfit)}</TableCell>
+                        </TableRow>
+
+                    </TableBody>
+                </Table>
+            </CardContent>
+          </Card>
+      )}
+
+      {!isLoading && !reportData && (
+         <Card className="flex flex-col items-center justify-center gap-4 p-10 text-center">
+            <FileText className="h-16 w-16 text-muted-foreground" />
+            <h3 className="text-xl font-semibold">Pilih Periode Laporan</h3>
+            <p className="text-muted-foreground">
+             Pilih rentang tanggal dan klik "Buat Laporan" untuk melihat data laba rugi.
+            </p>
+        </Card>
+      )}
+
+    </div>
+  );
+}

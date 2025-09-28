@@ -17,6 +17,7 @@ import {
   Book,
   Truck,
   Wallet,
+  FileText
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -33,6 +34,15 @@ const allNavItems = [
   { href: "/expenses", label: "Pengeluaran", icon: CreditCard, roles: ["Admin", "Akuntan"] },
   { href: "/cash-bank", label: "Kas & Bank", icon: Wallet, roles: ["Admin", "Akuntan"] },
   { href: "/chart-of-accounts", label: "Bagan Akun", icon: Book, roles: ["Admin", "Akuntan"] },
+  { 
+    href: "/reports", 
+    label: "Laporan", 
+    icon: FileText, 
+    roles: ["Admin", "Akuntan"],
+    subItems: [
+        { href: "/reports/profit-loss", label: "Laba Rugi", roles: ["Admin", "Akuntan"] },
+    ]
+  },
   { href: "/returns", label: "Retur", icon: Undo2, roles: ["Admin", "Kasir"] },
   { href: "/flash-sales", label: "Flash Sale", icon: Zap, roles: ["Admin"] },
 ];
@@ -69,17 +79,45 @@ export function SidebarNav({ userRole }: { userRole?: AppUser['role'] }) {
       </Link>
       <div className="flex flex-col gap-1 w-full">
       {navItems.map((item) => (
-         <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
-                (pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href))) && "bg-muted text-primary"
-              )}
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
+         item.subItems ? (
+             <div key={item.href} className="w-full">
+                 <div
+                    className={cn(
+                        "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all",
+                        (pathname.startsWith(item.href)) && "text-primary"
+                    )}
+                    >
+                    <item.icon className="h-4 w-4" />
+                    {item.label}
+                </div>
+                <div className="flex flex-col gap-1 w-full pl-7">
+                    {item.subItems.map(subItem => (
+                         <Link
+                            key={subItem.href}
+                            href={subItem.href}
+                             className={cn(
+                                "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary text-sm",
+                                (pathname === subItem.href) && "bg-muted text-primary"
+                            )}
+                         >
+                         {subItem.label}
+                        </Link>
+                    ))}
+                </div>
+             </div>
+         ) : (
+            <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
+                    (pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href) && !allNavItems.some(nav => nav.href !== item.href && pathname.startsWith(nav.href) && nav.href.length > item.href.length ))) && "bg-muted text-primary"
+                )}
+                >
+                <item.icon className="h-4 w-4" />
+                {item.label}
             </Link>
+         )
       ))}
       </div>
       {userRole === 'Admin' && (
