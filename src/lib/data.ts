@@ -69,6 +69,7 @@ export type FlashSale = {
     id: string;
     productId: string;
     productName: string;
+    originalPrice: number;
     discountPrice: number;
     startDate: Date;
     endDate: Date;
@@ -140,3 +141,5 @@ export const getSalesByItem = (sales: Sale[]) => {
 
     return Object.entries(salesByItem).map(([name, total]) => ({ name, total }));
 };
+
+    
