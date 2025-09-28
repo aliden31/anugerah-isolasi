@@ -5,7 +5,7 @@ import * as React from "react";
 import { DateRange } from "react-day-picker";
 import { addDays, format, subDays } from "date-fns";
 import { id } from "date-fns/locale";
-import { Calendar as CalendarIcon, Download } from "lucide-react";
+import { Calendar as CalendarIcon, Download, FileText } from "lucide-react";
 
 import { db } from "@/lib/firebase";
 import {
@@ -14,6 +14,8 @@ import {
   query,
   where,
   Timestamp,
+  doc,
+  getDoc,
 } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
@@ -76,10 +78,17 @@ export default function ProfitLossPage() {
 
     setIsLoading(true);
     setReportData(null);
+    
+    // Set time to beginning and end of day
+    const fromDate = new Date(date.from);
+    fromDate.setHours(0, 0, 0, 0);
+    const toDate = new Date(date.to);
+    toDate.setHours(23, 59, 59, 999);
+
 
     try {
-      const from = Timestamp.fromDate(date.from);
-      const to = Timestamp.fromDate(date.to);
+      const from = Timestamp.fromDate(fromDate);
+      const to = Timestamp.fromDate(toDate);
 
       // Fetch Sales
       const salesQuery = query(collection(db, "sales"), where("date", ">=", from), where("date", "<=", to));
@@ -94,18 +103,20 @@ export default function ProfitLossPage() {
       // Calculate Metrics
       const revenue = salesData.reduce((acc, sale) => acc + sale.total, 0);
       
-      // NOTE: This is a simplified COGS calculation. A more accurate one would require tracking purchase price per item at time of sale.
-      // Here we assume the product's current purchase price applies to all sales in the period.
-      // This is a known limitation and can be improved with a more detailed data structure.
       let cogs = 0;
       const productPurchasePrices: { [key: string]: number } = {};
 
       for (const sale of salesData) {
           for (const item of sale.items) {
             if(!productPurchasePrices[item.productId]) {
-                const productDoc = await getDoc(doc(db, "products", item.productId));
-                if(productDoc.exists()) {
-                    productPurchasePrices[item.productId] = productDoc.data().purchasePrice || 0;
+                try {
+                    const productDoc = await getDoc(doc(db, "products", item.productId));
+                    if(productDoc.exists()) {
+                        productPurchasePrices[item.productId] = productDoc.data().purchasePrice || 0;
+                    }
+                } catch (e) {
+                    console.warn(`Could not fetch product ${item.productId} for COGS calculation.`)
+                    productPurchasePrices[item.productId] = 0;
                 }
             }
             cogs += (productPurchasePrices[item.productId] || 0) * item.quantity;
@@ -165,11 +176,11 @@ export default function ProfitLossPage() {
                     {date?.from ? (
                       date.to ? (
                         <>
-                          {format(date.from, "LLL dd, y")} -{" "}
-                          {format(date.to, "LLL dd, y")}
+                          {format(date.from, "d MMM yyyy", { locale: id })} -{" "}
+                          {format(date.to, "d MMM yyyy", { locale: id })}
                         </>
                       ) : (
-                        format(date.from, "LLL dd, y")
+                        format(date.from, "d MMM yyyy", { locale: id })
                       )
                     ) : (
                       <span>Pilih tanggal</span>
@@ -184,6 +195,7 @@ export default function ProfitLossPage() {
                     selected={date}
                     onSelect={setDate}
                     numberOfMonths={2}
+                    locale={id}
                   />
                 </PopoverContent>
               </Popover>
@@ -212,15 +224,14 @@ export default function ProfitLossPage() {
             <CardHeader>
                 <CardTitle>Laporan Laba Rugi</CardTitle>
                 <CardDescription>
-                    Periode: {date?.from && format(date.from, "d MMM yyyy")} - {date?.to && format(date.to, "d MMM yyyy")}
+                    Periode: {date?.from && format(date.from, "d MMM yyyy", { locale: id })} - {date?.to && format(date.to, "d MMM yyyy", { locale: id })}
                 </CardDescription>
             </CardHeader>
             <CardContent>
                 <Table>
                     <TableBody>
                         <TableRow className="bg-muted/50 hover:bg-muted/50">
-                            <TableHead className="font-bold">Pendapatan</TableHead>
-                            <TableHead></TableHead>
+                            <TableHead colSpan={2} className="font-bold">Pendapatan</TableHead>
                         </TableRow>
                         <TableRow>
                             <TableCell className="pl-8">Total Penjualan</TableCell>
@@ -228,8 +239,7 @@ export default function ProfitLossPage() {
                         </TableRow>
 
                          <TableRow className="bg-muted/50 hover:bg-muted/50">
-                            <TableHead className="font-bold">Harga Pokok Penjualan (HPP)</TableHead>
-                            <TableHead></TableHead>
+                            <TableHead colSpan={2} className="font-bold">Harga Pokok Penjualan (HPP)</TableHead>
                         </TableRow>
                          <TableRow>
                             <TableCell className="pl-8">Total HPP</TableCell>
@@ -242,23 +252,27 @@ export default function ProfitLossPage() {
                         </TableRow>
 
                         <TableRow className="bg-muted/50 hover:bg-muted/50">
-                            <TableHead className="font-bold">Beban Operasional</TableHead>
-                            <TableHead></TableHead>
+                            <TableHead colSpan={2} className="font-bold">Beban Operasional</TableHead>
                         </TableRow>
-                        {reportData.expenses.map((expense, index) => (
+                        {reportData.expenses.length > 0 ? reportData.expenses.map((expense, index) => (
                              <TableRow key={index}>
                                 <TableCell className="pl-8">{expense.name}</TableCell>
                                 <TableCell className="text-right">({formatCurrency(expense.amount)})</TableCell>
                             </TableRow>
-                        ))}
+                        )) : (
+                            <TableRow>
+                                <TableCell className="pl-8 text-muted-foreground">Tidak ada beban operasional</TableCell>
+                                <TableCell className="text-right">({formatCurrency(0)})</TableCell>
+                            </TableRow>
+                        )}
                          <TableRow>
                             <TableCell className="pl-8 font-semibold">Total Beban</TableCell>
                             <TableCell className="text-right font-semibold">({formatCurrency(reportData.totalExpenses)})</TableCell>
                         </TableRow>
 
-                        <TableRow className="border-t-2 border-primary">
+                        <TableRow className={`border-t-2 ${reportData.netProfit >= 0 ? 'border-primary' : 'border-destructive'}`}>
                             <TableCell className="font-bold text-lg">LABA BERSIH</TableCell>
-                            <TableCell className="text-right font-bold text-lg">{formatCurrency(reportData.netProfit)}</TableCell>
+                            <TableCell className={`text-right font-bold text-lg ${reportData.netProfit < 0 && 'text-destructive'}`}>{formatCurrency(reportData.netProfit)}</TableCell>
                         </TableRow>
 
                     </TableBody>
