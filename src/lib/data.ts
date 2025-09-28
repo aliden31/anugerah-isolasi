@@ -1,3 +1,4 @@
+
 export type Product = {
   id: string;
   name: string;
@@ -9,10 +10,16 @@ export type Product = {
 
 export type Sale = {
   id: string;
-  productName: string;
-  quantity: number;
-  totalPrice: number;
+  items: {
+    productId: string;
+    productName: string;
+    quantity: number;
+    sellingPrice: number;
+  }[];
+  subtotal: number;
   discount: number;
+  total: number;
+  paymentMethod: string;
   date: Date;
 };
 
@@ -23,6 +30,9 @@ export type Expense = {
     date: Date;
 };
 
+// Mock data will be phased out as we connect to Firebase.
+// We'll keep the types and initial structures for reference.
+
 export const mockProducts: Product[] = [
   { id: 'PROD001', name: 'Isolasi Bening 1"', stock: 150, purchasePrice: 5000, sellingPrice: 7000, createdAt: new Date('2023-01-10') },
   { id: 'PROD002', name: 'Isolasi Coklat 2"', stock: 80, purchasePrice: 8000, sellingPrice: 10000, createdAt: new Date('2023-01-12') },
@@ -31,15 +41,8 @@ export const mockProducts: Product[] = [
   { id: 'PROD005', name: 'Masking Tape 1"', stock: 120, purchasePrice: 6000, sellingPrice: 8500, createdAt: new Date('2023-03-15') },
 ];
 
-export const mockSales: Sale[] = [
-  { id: 'SALE001', productName: 'Isolasi Bening 1"', quantity: 10, totalPrice: 70000, discount: 0, date: new Date('2023-05-01') },
-  { id: 'SALE002', productName: 'Lakban Hitam', quantity: 5, totalPrice: 71250, discount: 5, date: new Date('2023-05-01') },
-  { id: 'SALE003', productName: 'Isolasi Coklat 2"', quantity: 8, totalPrice: 80000, discount: 0, date: new Date('2023-05-02') },
-  { id: 'SALE004', productName: 'Double Tape 1/2"', quantity: 20, totalPrice: 90000, discount: 10, date: new Date('2023-05-03') },
-  { id: 'SALE005', productName: 'Isolasi Bening 1"', quantity: 15, totalPrice: 105000, discount: 0, date: new Date('2023-05-04') },
-  { id: 'SALE006', productName: 'Masking Tape 1"', quantity: 12, totalPrice: 102000, discount: 0, date: new Date('2023-05-04') },
-  { id: 'SALE007', productName: 'Lakban Hitam', quantity: 7, totalPrice: 105000, discount: 0, date: new Date('2023-05-05') },
-];
+export const mockSales: Sale[] = [];
+
 
 export const mockExpenses: Expense[] = [
     { id: 'EXP001', name: 'Sewa Toko', amount: 1500000, date: new Date('2023-05-01') },
@@ -48,15 +51,17 @@ export const mockExpenses: Expense[] = [
     { id: 'EXP004', name: 'Pembelian Stok', amount: 5000000, date: new Date('2023-05-10') },
 ];
 
-// Aggregate sales data for the chart
-export const getSalesByItem = () => {
+// This function will be updated to use live sales data
+export const getSalesByItem = (sales: Sale[]) => {
     const salesByItem: { [key: string]: number } = {};
-    mockSales.forEach(sale => {
-        if (salesByItem[sale.productName]) {
-            salesByItem[sale.productName] += sale.quantity;
+    sales.forEach(sale => {
+      sale.items.forEach(item => {
+        if (salesByItem[item.productName]) {
+            salesByItem[item.productName] += item.quantity;
         } else {
-            salesByItem[sale.productName] = sale.quantity;
+            salesByItem[item.productName] = item.quantity;
         }
+      });
     });
 
     return Object.entries(salesByItem).map(([name, total]) => ({ name, total }));

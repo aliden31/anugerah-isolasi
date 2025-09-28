@@ -1,9 +1,7 @@
-
 "use client";
 
 import * as React from "react";
 import {
-  PlusCircle,
   X,
   Plus,
   Minus,
@@ -14,6 +12,15 @@ import {
   ParkingSquare,
   Undo2,
 } from "lucide-react";
+import { db } from "@/lib/firebase";
+import {
+  collection,
+  getDocs,
+  addDoc,
+  serverTimestamp,
+  writeBatch,
+  doc
+} from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -41,36 +48,91 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { mockProducts, type Product } from "@/lib/data";
+import { useToast } from "@/hooks/use-toast";
+import type { Product } from "@/lib/data";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type CartItem = Product & { quantity: number };
 
 export default function SalesPage() {
+  const [products, setProducts] = React.useState<Product[]>([]);
+  const [isLoadingProducts, setIsLoadingProducts] = React.useState(true);
   const [cart, setCart] = React.useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = React.useState("cash");
+  const { toast } = useToast();
+
+  const fetchProducts = React.useCallback(async () => {
+    setIsLoadingProducts(true);
+    try {
+      const querySnapshot = await getDocs(collection(db, "products"));
+      const productsData = querySnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      })) as Product[];
+      setProducts(productsData);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+      toast({
+        title: "Error",
+        description: "Gagal memuat data produk.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoadingProducts(false);
+    }
+  }, [toast]);
+
+  React.useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
 
   const addToCart = (productId: string) => {
-    const product = mockProducts.find((p) => p.id === productId);
+    if (!productId) return;
+    const product = products.find((p) => p.id === productId);
     if (!product) return;
 
     setCart((prevCart) => {
       const existingItem = prevCart.find((item) => item.id === productId);
       if (existingItem) {
-        return prevCart.map((item) =>
-          item.id === productId
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
+        if (existingItem.quantity < product.stock) {
+          return prevCart.map((item) =>
+            item.id === productId
+              ? { ...item, quantity: item.quantity + 1 }
+              : item
+          );
+        } else {
+          toast({ title: "Stok tidak cukup", variant: "destructive" });
+          return prevCart;
+        }
       }
-      return [...prevCart, { ...product, quantity: 1 }];
+      if (product.stock > 0) {
+        return [...prevCart, { ...product, quantity: 1 }];
+      } else {
+        toast({ title: "Stok habis", variant: "destructive" });
+        return prevCart;
+      }
     });
   };
 
   const updateQuantity = (productId: string, quantity: number) => {
+    const product = products.find((p) => p.id === productId);
+    if (!product) return;
+
     if (quantity <= 0) {
       removeFromCart(productId);
       return;
     }
+
+    if (quantity > product.stock) {
+      toast({ title: "Stok tidak cukup", description: `Stok tersisa: ${product.stock}`, variant: "destructive" });
+      setCart((prevCart) =>
+        prevCart.map((item) =>
+          item.id === productId ? { ...item, quantity: product.stock } : item
+        )
+      );
+      return;
+    }
+
     setCart((prevCart) =>
       prevCart.map((item) =>
         item.id === productId ? { ...item, quantity } : item
@@ -81,6 +143,55 @@ export default function SalesPage() {
   const removeFromCart = (productId: string) => {
     setCart((prevCart) => prevCart.filter((item) => item.id !== productId));
   };
+
+  const processPayment = async () => {
+    if (cart.length === 0) return;
+    
+    try {
+        const batch = writeBatch(db);
+
+        const saleItems = cart.map(item => {
+            const productRef = doc(db, "products", item.id);
+            if (item.quantity > item.stock) {
+                throw new Error(`Stok tidak cukup untuk ${item.name}`);
+            }
+            batch.update(productRef, { stock: item.stock - item.quantity });
+            return {
+                productId: item.id,
+                productName: item.name,
+                quantity: item.quantity,
+                sellingPrice: item.sellingPrice
+            }
+        });
+
+        const salesRef = collection(db, "sales");
+        addDoc(salesRef, {
+            items: saleItems,
+            subtotal,
+            discount,
+            total,
+            paymentMethod,
+            date: serverTimestamp()
+        });
+        
+        await batch.commit();
+
+        toast({
+            title: "Transaksi Berhasil",
+            description: "Pembayaran telah berhasil diproses.",
+        });
+        setCart([]);
+        fetchProducts(); // Refresh product stock
+    } catch (error) {
+        console.error("Error processing payment: ", error);
+        toast({
+            title: "Error Transaksi",
+            description: "Terjadi kesalahan saat memproses pembayaran.",
+            variant: "destructive",
+        });
+    }
+  };
+
 
   const subtotal = cart.reduce(
     (acc, item) => acc + item.sellingPrice * item.quantity,
@@ -102,18 +213,20 @@ export default function SalesPage() {
           <CardContent>
             <div className="mb-4">
               <Label htmlFor="product-select">Pilih Produk</Label>
-              <Select onValueChange={addToCart}>
-                <SelectTrigger id="product-select">
-                  <SelectValue placeholder="Cari atau pilih produk..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {mockProducts.map((product) => (
-                    <SelectItem key={product.id} value={product.id}>
-                      {product.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {isLoadingProducts ? <Skeleton className="h-10 w-full" /> : (
+                <Select onValueChange={addToCart} value="">
+                    <SelectTrigger id="product-select">
+                    <SelectValue placeholder="Cari atau pilih produk..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                    {products.map((product) => (
+                        <SelectItem key={product.id} value={product.id} disabled={product.stock === 0}>
+                        {product.name} ({product.stock})
+                        </SelectItem>
+                    ))}
+                    </SelectContent>
+                </Select>
+              )}
             </div>
             <Card>
               <Table>
@@ -251,30 +364,29 @@ export default function SalesPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button size="lg" disabled={cart.length === 0}>
+              <Button size="lg" disabled={cart.length === 0} onClick={processPayment}>
                 Proses Pembayaran
               </Button>
             </div>
           </CardFooter>
         </Card>
         <Card>
-            <CardContent className="grid grid-cols-3 gap-2 p-2">
-                <Button variant="outline" className="flex-col h-auto">
-                    <Printer className="h-6 w-6 mb-1" />
-                    <span>Cetak Struk</span>
-                </Button>
-                 <Button variant="outline" className="flex-col h-auto">
-                    <ParkingSquare className="h-6 w-6 mb-1" />
-                    <span>Parkir</span>
-                </Button>
-                 <Button variant="outline" className="flex-col h-auto">
-                    <Undo2 className="h-6 w-6 mb-1" />
-                    <span>Retur</span>
-                </Button>
-            </CardContent>
+          <CardContent className="grid grid-cols-3 gap-2 p-2">
+            <Button variant="outline" className="flex-col h-auto">
+              <Printer className="h-6 w-6 mb-1" />
+              <span>Cetak Struk</span>
+            </Button>
+            <Button variant="outline" className="flex-col h-auto">
+              <ParkingSquare className="h-6 w-6 mb-1" />
+              <span>Parkir</span>
+            </Button>
+            <Button variant="outline" className="flex-col h-auto">
+              <Undo2 className="h-6 w-6 mb-1" />
+              <span>Retur</span>
+            </Button>
+          </CardContent>
         </Card>
       </div>
     </div>
   );
 }
-
