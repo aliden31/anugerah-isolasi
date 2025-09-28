@@ -72,7 +72,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-type AccountFormData = Omit<ChartOfAccount, "id" | "createdAt">;
+type AccountFormData = Omit<ChartOfAccount, "id" | "createdAt" | "balance">;
 
 const ACCOUNT_TYPES = [
     "Kas & Bank",
@@ -153,9 +153,11 @@ export default function ChartOfAccountsPage() {
       return;
     }
     
-    const dataToSave: Partial<AccountFormData> = { ...formData };
+    let dataToSave: Partial<AccountFormData> & { balance?: number } = { ...formData };
     if (formData.type !== "Kas & Bank") {
         delete dataToSave.openingBalance;
+    } else {
+        dataToSave.balance = formData.openingBalance;
     }
 
 

@@ -118,9 +118,23 @@ export type ChartOfAccount = {
   code: string;
   name: string;
   type: string;
+  balance?: number;
   openingBalance?: number;
   createdAt: Date;
 };
+
+export type CashTransaction = {
+    id: string;
+    type: 'income' | 'expense';
+    cashBankAccountId: string;
+    cashBankAccountName: string;
+    linkedAccountId: string;
+    linkedAccountName: string;
+    date: Date;
+    description: string;
+    amount: number;
+    createdAt: Date;
+}
 
 export type AppSettings = {
   id?: string;
