@@ -369,7 +369,14 @@ export default function ProductsPage() {
             ) : products.length > 0 ? (
               products.map((product) => (
                 <TableRow key={product.id}>
-                  <TableCell className="font-medium">{product.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <button
+                      onClick={() => openEditDialog(product)}
+                      className="text-left w-full hover:underline"
+                    >
+                      {product.name}
+                    </button>
+                  </TableCell>
                   <TableCell>{product.sku || '-'}</TableCell>
                   <TableCell>{product.category || '-'}</TableCell>
                   <TableCell>{product.stock}</TableCell>
