@@ -41,63 +41,59 @@ export function SidebarNav({ userRole }: { userRole?: AppUser['role'] }) {
   const navItems = allNavItems.filter(item => userRole && item.roles.includes(userRole));
 
   return (
-    <nav className="flex flex-col items-center gap-4 px-2 sm:py-5">
+    <nav className="flex flex-col items-start gap-2 px-2 sm:py-5 w-full">
       <Link
         href="#"
-        className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-8 md:text-base"
+        className="group flex h-9 shrink-0 items-center justify-start gap-2 rounded-full px-2 bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:text-base w-full"
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="h-5 w-5 transition-all group-hover:scale-110"
-        >
-          <path d="M2.5 4.81v14.38" />
-          <path d="M21.5 4.81v14.38" />
-          <path d="M12 2.5v19" />
-          <path d="M4.81 21.5h14.38" />
-          <path d="M4.81 2.5h14.38" />
-        </svg>
-
-        <span className="sr-only">Anugerah Isolasi</span>
+        <div className="h-9 w-9 md:h-8 md:w-8 flex items-center justify-center">
+            <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-5 w-5 transition-all group-hover:scale-110"
+            >
+            <path d="M2.5 4.81v14.38" />
+            <path d="M21.5 4.81v14.38" />
+            <path d="M12 2.5v19" />
+            <path d="M4.81 21.5h14.38" />
+            <path d="M4.81 2.5h14.38" />
+            </svg>
+        </div>
+        <span className="font-semibold text-sm">Anugerah Isolasi</span>
       </Link>
+      <div className="flex flex-col gap-1 w-full">
       {navItems.map((item) => (
-        <Tooltip key={item.href}>
-          <TooltipTrigger asChild>
-            <Link
+         <Link
+              key={item.href}
               href={item.href}
               className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8",
-                (pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href))) && "bg-accent text-accent-foreground"
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
+                (pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href))) && "bg-muted text-primary"
               )}
             >
-              <item.icon className="h-5 w-5" />
-              <span className="sr-only">{item.label}</span>
+              <item.icon className="h-4 w-4" />
+              {item.label}
             </Link>
-          </TooltipTrigger>
-          <TooltipContent side="right">{item.label}</TooltipContent>
-        </Tooltip>
       ))}
+      </div>
       {userRole === 'Admin' && (
-       <Tooltip>
-          <TooltipTrigger asChild>
-            <Link
+        <div className="mt-auto flex flex-col gap-1 w-full">
+             <Link
               href="/settings"
               className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8",
-                 pathname === "/settings" && "bg-accent text-accent-foreground"
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
+                 pathname === "/settings" && "bg-muted text-primary"
               )}
             >
-              <Settings className="h-5 w-5" />
-              <span className="sr-only">Pengaturan</span>
+              <Settings className="h-4 w-4" />
+              Pengaturan
             </Link>
-          </TooltipTrigger>
-          <TooltipContent side="right">Pengaturan</TooltipContent>
-        </Tooltip>
+        </div>
       )}
     </nav>
   );
