@@ -72,7 +72,7 @@ export default function LoginPage() {
             </Button>
             <div className="text-center text-sm">
               Belum punya akun?{" "}
-              <Link href="#" className="underline">
+              <Link href="/register" className="underline">
                 Register
               </Link>
             </div>
