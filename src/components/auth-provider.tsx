@@ -30,6 +30,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (user) {
         setUser(user);
         try {
+          // TEMPORARY: Hardcode admin role for specific user
+          if (user.email === 'aaa@gmail.com') {
+            const adminUser: AppUser = {
+              uid: user.uid,
+              name: user.displayName || 'Admin',
+              email: user.email,
+              role: 'Admin',
+            };
+            setAppUser(adminUser);
+            setIsLoading(false);
+            return;
+          }
+
           const userDocRef = doc(db, "users", user.uid);
           const userDoc = await getDoc(userDocRef);
           if (userDoc.exists()) {
