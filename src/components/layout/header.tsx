@@ -16,6 +16,7 @@ import {
   ShoppingBasket,
   History,
   LogOut,
+  Book,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -45,13 +46,14 @@ import type { AppUser } from "@/lib/data";
 
 const allNavItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ["Admin", "Akuntan", "Kasir"] },
-    { href: "/products", label: "Produk", icon: Package, roles: ["Admin", "Akuntan"] },
     { href: "/sales", label: "Penjualan", icon: ShoppingCart, roles: ["Admin", "Kasir"] },
     { href: "/sales-history", label: "Riwayat Penjualan", icon: History, roles: ["Admin", "Akuntan"] },
-    { href: "/purchases", label: "Pembelian", icon: ShoppingBasket, roles: ["Admin", "Akuntan"] },
-    { href: "/returns", label: "Retur", icon: Undo2, roles: ["Admin", "Kasir"] },
-    { href: "/expenses", label: "Pengeluaran", icon: CreditCard, roles: ["Admin", "Akuntan"] },
+    { href: "/products", label: "Produk", icon: Package, roles: ["Admin", "Akuntan"] },
     { href: "/customers", label: "Pelanggan", icon: Users, roles: ["Admin", "Kasir"] },
+    { href: "/purchases", label: "Pembelian", icon: ShoppingBasket, roles: ["Admin", "Akuntan"] },
+    { href: "/expenses", label: "Pengeluaran", icon: CreditCard, roles: ["Admin", "Akuntan"] },
+    { href: "/chart-of-accounts", label: "Bagan Akun", icon: Book, roles: ["Admin", "Akuntan"] },
+    { href: "/returns", label: "Retur", icon: Undo2, roles: ["Admin", "Kasir"] },
     { href: "/flash-sales", label: "Flash Sale", icon: Zap, roles: ["Admin"] },
 ];
 

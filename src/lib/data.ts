@@ -51,6 +51,14 @@ export type AppUser = {
   role: 'Admin' | 'Akuntan' | 'Kasir';
 }
 
+export type ChartOfAccount = {
+  id: string;
+  code: string;
+  name: string;
+  type: string;
+  createdAt: Date;
+};
+
 
 // This function will be updated to use live sales data
 export const getSalesByItem = (sales: Sale[]) => {
