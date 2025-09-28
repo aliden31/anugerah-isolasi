@@ -3,7 +3,6 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 import { getAuth, signOut as firebaseSignOut } from "firebase/auth";
-import Cookies from 'js-cookie';
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
@@ -21,27 +20,8 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const db = getFirestore(app);
 const auth = getAuth(app);
 
-
-auth.onIdTokenChanged(async (user) => {
-    if (user) {
-        const token = await user.getIdToken();
-        // The middleware will handle setting the session cookie on the server-side.
-        // We'll just notify the server that the user is logged in.
-        await fetch('/api/auth/session', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token }),
-        });
-    } else {
-       // Notify the server to clear the session cookie
-        await fetch('/api/auth/session', { method: 'DELETE' });
-    }
-});
-
-
 const signOut = async () => {
     await firebaseSignOut(auth);
-    // The onIdTokenChanged listener will handle clearing the cookie.
     window.location.href = '/login';
 };
 
