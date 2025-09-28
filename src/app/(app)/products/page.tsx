@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -246,6 +247,37 @@ export default function ProductsPage() {
     }
   };
 
+  const handleExport = () => {
+    if (products.length === 0) {
+      toast({
+        title: "Tidak ada data",
+        description: "Tidak ada produk untuk diekspor.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const dataToExport = products.map(p => ({
+      'Nama Produk': p.name,
+      'SKU Gudang': p.sku,
+      'Barcode': p.barcode,
+      'Kategori': p.category,
+      'Sub-Kategori': p.subcategory,
+      'Harga Modal': p.purchasePrice,
+      'Harga Jual': p.sellingPrice,
+      'Stok': p.stock,
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Produk");
+    XLSX.writeFile(workbook, "Daftar_Produk.xlsx");
+     toast({
+        title: "Ekspor Berhasil",
+        description: "Daftar produk telah diekspor ke file Excel.",
+    });
+  };
+
 
   const openAddDialog = () => {
     setEditingProduct(null);
@@ -320,7 +352,7 @@ export default function ProductsPage() {
                 </div>
               </DialogContent>
             </Dialog>
-            <Button size="sm" variant="outline" className="h-8 gap-1">
+            <Button size="sm" variant="outline" className="h-8 gap-1" onClick={handleExport}>
               <File className="h-3.5 w-3.5" />
               <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
                 Export
