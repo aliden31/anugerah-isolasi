@@ -30,6 +30,26 @@ export type Sale = {
   };
 };
 
+export type Purchase = {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  items: {
+    productId: string;
+    productName: string;
+    quantity: number;
+    purchasePrice: number;
+  }[];
+  subtotal: number;
+  total: number;
+  date: {
+    seconds: number;
+    nanoseconds: number;
+  };
+  notes?: string;
+};
+
+
 export type Expense = {
     id: string;
     name: string;
