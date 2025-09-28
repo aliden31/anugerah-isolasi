@@ -155,8 +155,11 @@ export function Header({ userRole }: { userRole?: AppUser['role'] }) {
             <span className="sr-only">Toggle navigation menu</span>
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="flex flex-col">
-            <SidebarNav userRole={userRole} />
+        <SheetContent side="left" className="flex flex-col p-0">
+          <SheetHeader className="p-4">
+            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+          </SheetHeader>
+          <SidebarNav userRole={userRole} />
         </SheetContent>
       </Sheet>
 
