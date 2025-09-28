@@ -11,6 +11,7 @@ import {
   Printer,
   ParkingSquare,
   Undo2,
+  Zap,
 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import {
@@ -21,6 +22,8 @@ import {
   writeBatch,
   doc,
   getDoc,
+  query,
+  where,
 } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,22 +53,24 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import type { Product, AppSettings } from "@/lib/data";
+import type { Product, AppSettings, FlashSale } from "@/lib/data";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
 
-type CartItem = Product & { quantity: number };
+type CartItem = Product & { quantity: number; finalPrice: number; originalPrice?: number };
 
 export default function SalesPage() {
   const [products, setProducts] = React.useState<Product[]>([]);
-  const [isLoadingProducts, setIsLoadingProducts] = React.useState(true);
+  const [flashSales, setFlashSales] = React.useState<FlashSale[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
   const [cart, setCart] = React.useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = React.useState("cash");
   const [selectedProductId, setSelectedProductId] = React.useState("");
   const [settings, setSettings] = React.useState<AppSettings>({ ppnRate: 11 });
   const { toast } = useToast();
 
-  const fetchProductsAndSettings = React.useCallback(async () => {
-    setIsLoadingProducts(true);
+  const fetchData = React.useCallback(async () => {
+    setIsLoading(true);
     try {
       const productsSnapshot = await getDocs(collection(db, "products"));
       const productsData = productsSnapshot.docs.map((doc) => ({
@@ -73,6 +78,20 @@ export default function SalesPage() {
         ...doc.data(),
       })) as Product[];
       setProducts(productsData);
+
+      const now = new Date();
+      const flashSalesQuery = query(collection(db, "flashSales"), where("endDate", ">=", now));
+      const flashSalesSnapshot = await getDocs(flashSalesQuery);
+      const flashSalesData = flashSalesSnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          startDate: data.startDate.toDate(),
+          endDate: data.endDate.toDate(),
+        } as FlashSale
+      }).filter(fs => fs.startDate <= now);
+      setFlashSales(flashSalesData);
 
       const settingsDoc = await getDoc(doc(db, "settings", "main"));
       if (settingsDoc.exists()) {
@@ -83,17 +102,17 @@ export default function SalesPage() {
       console.error("Error fetching data:", error);
       toast({
         title: "Error",
-        description: "Gagal memuat data produk atau pengaturan.",
+        description: "Gagal memuat data produk atau promosi.",
         variant: "destructive",
       });
     } finally {
-      setIsLoadingProducts(false);
+      setIsLoading(false);
     }
   }, [toast]);
 
   React.useEffect(() => {
-    fetchProductsAndSettings();
-  }, [fetchProductsAndSettings]);
+    fetchData();
+  }, [fetchData]);
 
   const handleAddToCart = (productId: string) => {
     if (!productId) return;
@@ -107,6 +126,9 @@ export default function SalesPage() {
     const product = products.find((p) => p.id === productId);
     if (!product) return;
 
+    const activeFlashSale = flashSales.find(fs => fs.productId === productId);
+    const finalPrice = activeFlashSale ? activeFlashSale.discountPrice : product.sellingPrice;
+
     setCart((prevCart) => {
       const existingItem = prevCart.find((item) => item.id === productId);
       if (existingItem) {
@@ -116,7 +138,12 @@ export default function SalesPage() {
             : item
         );
       }
-      return [...prevCart, { ...product, quantity: 1 }];
+      return [...prevCart, { 
+          ...product, 
+          quantity: 1, 
+          finalPrice,
+          originalPrice: activeFlashSale ? product.sellingPrice : undefined,
+      }];
     });
   };
 
@@ -138,7 +165,7 @@ export default function SalesPage() {
   };
 
   const subtotal = cart.reduce(
-    (acc, item) => acc + item.sellingPrice * item.quantity,
+    (acc, item) => acc + item.finalPrice * item.quantity,
     0
   );
   const discount = 0; // Placeholder for discount logic
@@ -159,7 +186,8 @@ export default function SalesPage() {
                 productId: item.id,
                 productName: item.name,
                 quantity: item.quantity,
-                sellingPrice: item.sellingPrice
+                sellingPrice: item.finalPrice,
+                originalPrice: item.originalPrice,
             }
         });
         
@@ -181,7 +209,7 @@ export default function SalesPage() {
             description: "Pembayaran telah berhasil diproses.",
         });
         setCart([]);
-        fetchProductsAndSettings(); 
+        fetchData(); 
     } catch (error) {
         console.error("Error processing payment: ", error);
         toast({
@@ -206,7 +234,7 @@ export default function SalesPage() {
           <CardContent>
             <div className="mb-4">
               <Label htmlFor="product-select">Pilih Produk</Label>
-              {isLoadingProducts ? <Skeleton className="h-10 w-full" /> : (
+              {isLoading ? <Skeleton className="h-10 w-full" /> : (
                 <Select onValueChange={handleAddToCart} value={selectedProductId}>
                     <SelectTrigger id="product-select">
                     <SelectValue placeholder="Cari atau pilih produk..." />
@@ -225,7 +253,7 @@ export default function SalesPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[200px]">Produk</TableHead>
+                    <TableHead>Produk</TableHead>
                     <TableHead className="w-[120px]">Kuantitas</TableHead>
                     <TableHead className="text-right">Harga</TableHead>
                     <TableHead className="text-right">Total</TableHead>
@@ -238,6 +266,7 @@ export default function SalesPage() {
                       <TableRow key={item.id}>
                         <TableCell className="font-medium">
                           {item.name}
+                          {item.originalPrice && <Badge variant="destructive" className="ml-2">Sale</Badge>}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
@@ -275,11 +304,16 @@ export default function SalesPage() {
                           </div>
                         </TableCell>
                         <TableCell className="text-right">
-                          Rp {item.sellingPrice.toLocaleString("id-ID")}
+                          {item.originalPrice && (
+                             <span className="line-through text-muted-foreground text-xs mr-2">
+                                Rp {item.originalPrice.toLocaleString("id-ID")}
+                             </span>
+                          )}
+                          Rp {item.finalPrice.toLocaleString("id-ID")}
                         </TableCell>
                         <TableCell className="text-right">
                           Rp{" "}
-                          {(item.sellingPrice * item.quantity).toLocaleString(
+                          {(item.finalPrice * item.quantity).toLocaleString(
                             "id-ID"
                           )}
                         </TableCell>
@@ -369,7 +403,7 @@ export default function SalesPage() {
         </Card>
         <Card>
           <CardContent className="grid grid-cols-3 gap-2 p-2">
-            <Button variant="outline" className="flex-col h-auto">
+             <Button variant="outline" className="flex-col h-auto">
               <Printer className="h-6 w-6 mb-1" />
               <span>Cetak Struk</span>
             </Button>

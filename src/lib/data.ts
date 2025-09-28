@@ -18,6 +18,7 @@ export type Sale = {
     productName: string;
     quantity: number;
     sellingPrice: number;
+    originalPrice?: number; // Added for flash sale tracking
   }[];
   subtotal: number;
   discount: number;
@@ -71,8 +72,8 @@ export type FlashSale = {
     productName: string;
     originalPrice: number;
     discountPrice: number;
-    startDate: Date;
-    endDate: Date;
+    startDate: { seconds: number; nanoseconds: number; } | Date;
+    endDate: { seconds: number; nanoseconds: number; } | Date;
     createdAt: Date;
 }
 

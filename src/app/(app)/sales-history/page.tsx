@@ -9,7 +9,7 @@ import {
   query,
   orderBy,
 } from "firebase/firestore";
-import { Copy } from "lucide-react";
+import { Copy, Zap } from "lucide-react";
 
 import {
   Card,
@@ -163,6 +163,12 @@ export default function SalesHistoryPage() {
                                     <div>
                                         <p className="font-medium">{item.productName}</p>
                                         <p className="text-muted-foreground">{item.quantity} x {formatCurrency(item.sellingPrice)}</p>
+                                        {item.originalPrice && (
+                                            <div className="flex items-center gap-2">
+                                                <Zap className="h-3 w-3 text-destructive" />
+                                                <span className="text-xs text-destructive">Flash Sale</span>
+                                            </div>
+                                        )}
                                     </div>
                                     <p>{formatCurrency(item.quantity * item.sellingPrice)}</p>
                                 </div>
