@@ -66,6 +66,7 @@ const allNavItems = [
         roles: ["Admin", "Akuntan"],
         subItems: [
             { href: "/reports/profit-loss", label: "Laba Rugi", roles: ["Admin", "Akuntan"] },
+            { href: "/reports/stock", label: "Stok", roles: ["Admin", "Akuntan"] },
         ]
     },
     { href: "/returns", label: "Retur", icon: Undo2, roles: ["Admin", "Kasir"] },
