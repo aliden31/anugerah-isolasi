@@ -34,7 +34,10 @@ export function Header({ userRole }: { userRole?: AppUser["role"] }) {
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="sm:max-w-xs p-0">
-           <SidebarNav userRole={userRole} className="p-4" />
+           <SheetHeader className="p-4">
+              <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+            </SheetHeader>
+           <SidebarNav userRole={userRole} />
         </SheetContent>
       </Sheet>
 

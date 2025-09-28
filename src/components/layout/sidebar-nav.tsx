@@ -52,7 +52,7 @@ const allNavItems = [
   { href: "/flash-sales", label: "Flash Sale", icon: Zap, roles: ["Admin"] },
 ];
 
-export function SidebarNav({ userRole, className }: { userRole?: AppUser['role'], className?: string }) {
+export function SidebarNav({ userRole }: { userRole?: AppUser['role']}) {
   const pathname = usePathname();
   const navItems = allNavItems.filter(item => userRole && item.roles.includes(userRole));
   
@@ -82,7 +82,7 @@ export function SidebarNav({ userRole, className }: { userRole?: AppUser['role']
         </Link>
       </div>
       <div className="flex-1">
-        <nav className={cn("grid items-start px-2 text-sm font-medium lg:px-4", className)}>
+        <nav className={cn("grid items-start px-2 text-sm font-medium lg:px-4")}>
           <Accordion type="single" collapsible defaultValue={parentPath} className="w-full">
             {navItems.map((item) => (
               item.subItems ? (
