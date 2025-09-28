@@ -16,6 +16,7 @@ import {
   orderBy,
   runTransaction,
   deleteDoc,
+  writeBatch,
 } from "firebase/firestore";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
@@ -142,6 +143,13 @@ export default function CashBankPage() {
     try {
         const amount = formData.amount;
         const cashBankAccountRef = doc(db, "chartOfAccounts", formData.cashBankAccountId);
+        const linkedAccount = allCoa.find(a => a.id === formData.linkedAccountId);
+        const cashBankAccount = allCoa.find(a => a.id === formData.cashBankAccountId);
+
+        if (!linkedAccount || !cashBankAccount) {
+          toast({ title: "Error", description: "Akun tidak valid.", variant: "destructive" });
+          return;
+        }
 
         if (editingTransaction) {
             // Reversal logic for edit
@@ -152,19 +160,24 @@ export default function CashBankPage() {
                 
                 const oldBalance = oldCashBankAccountSnap.data().balance || 0;
                 const reversedAmount = editingTransaction.type === 'income' ? -editingTransaction.amount : editingTransaction.amount;
-                transaction.update(oldCashBankAccountRef, { balance: oldBalance + reversedAmount });
-
-                // Apply new transaction
-                const newCashBankAccountSnap = await transaction.get(cashBankAccountRef);
-                if (!newCashBankAccountSnap.exists()) throw "Akun baru tidak ditemukan!";
-                const newBalance = newCashBankAccountSnap.data().balance || 0;
-                const newAmount = formData.type === 'income' ? amount : -amount;
-                transaction.update(cashBankAccountRef, { balance: newBalance + newAmount });
+               
+                // If the account is the same, do the reversal and new update on the same ref
+                if (editingTransaction.cashBankAccountId === formData.cashBankAccountId) {
+                    const newAmount = formData.type === 'income' ? amount : -amount;
+                    transaction.update(cashBankAccountRef, { balance: oldBalance + reversedAmount + newAmount });
+                } else {
+                    // If account changed, reverse old one, update new one
+                    const newCashBankAccountSnap = await transaction.get(cashBankAccountRef);
+                    if (!newCashBankAccountSnap.exists()) throw "Akun baru tidak ditemukan!";
+                    const newBalance = newCashBankAccountSnap.data().balance || 0;
+                    const newAmount = formData.type === 'income' ? amount : -amount;
+                    
+                    transaction.update(oldCashBankAccountRef, { balance: oldBalance + reversedAmount });
+                    transaction.update(cashBankAccountRef, { balance: newBalance + newAmount });
+                }
 
                 // Update transaction document
                 const transactionRef = doc(db, "cashTransactions", editingTransaction.id);
-                const linkedAccount = allCoa.find(a => a.id === formData.linkedAccountId);
-                const cashBankAccount = allCoa.find(a => a.id === formData.cashBankAccountId);
                 transaction.update(transactionRef, {
                     ...formData,
                     date: new Date(formData.date),
@@ -182,18 +195,19 @@ export default function CashBankPage() {
                 const currentBalance = cashBankAccountSnap.data().balance || 0;
                 const newBalance = formData.type === 'income' ? currentBalance + amount : currentBalance - amount;
                 transaction.update(cashBankAccountRef, { balance: newBalance });
+                
+                const newTransactionData = {
+                  ...formData,
+                  date: new Date(formData.date),
+                  createdAt: serverTimestamp(),
+                  linkedAccountName: linkedAccount.name,
+                  cashBankAccountName: cashBankAccount.name,
+                };
+                delete newTransactionData.id;
 
-                const linkedAccount = allCoa.find(a => a.id === formData.linkedAccountId);
-                const cashBankAccount = allCoa.find(a => a.id === formData.cashBankAccountId);
 
                 const newTransactionRef = doc(collection(db, "cashTransactions"));
-                transaction.set(newTransactionRef, {
-                    ...formData,
-                    date: new Date(formData.date),
-                    createdAt: serverTimestamp(),
-                    linkedAccountName: linkedAccount?.name,
-                    cashBankAccountName: cashBankAccount?.name,
-                });
+                transaction.set(newTransactionRef, newTransactionData);
             });
             toast({ title: "Sukses", description: "Transaksi baru berhasil dicatat." });
         }
@@ -295,7 +309,7 @@ export default function CashBankPage() {
                     </Button>
                      <Button size="sm" className="h-8 gap-1" onClick={() => openDialog('expense')}>
                         <ArrowUpRight className="h-3.5 w-3.5" />
-                        <span className="sr-only sm:not-sr-only sm:whitespace-rap">Catat Pengeluaran</span>
+                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Catat Pengeluaran</span>
                     </Button>
                 </div>
                 </div>
@@ -419,3 +433,5 @@ export default function CashBankPage() {
     </div>
   );
 }
+
+    
