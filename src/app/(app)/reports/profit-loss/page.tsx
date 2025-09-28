@@ -1,23 +1,7 @@
 
-"use client";
-
-import * as React from "react";
-import { DateRange } from "react-day-picker";
-import { addDays, format, subDays } from "date-fns";
+import { CalendarIcon, Download, FileText } from "lucide-react";
+import { format } from "date-fns";
 import { id } from "date-fns/locale";
-import { Calendar as CalendarIcon, Download, FileText } from "lucide-react";
-
-import { db } from "@/lib/firebase";
-import {
-  collection,
-  getDocs,
-  query,
-  where,
-  Timestamp,
-  doc,
-  getDoc,
-} from "firebase/firestore";
-
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,14 +9,12 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter,
 } from "@/components/ui/card";
 import {
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
   TableRow,
 } from "@/components/ui/table";
 import {
@@ -40,185 +22,33 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog";
 import { Calendar } from "@/components/ui/calendar";
-import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import type { Sale, CashTransaction } from "@/lib/data";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
 
-// Data types for the report
-type ReportData = {
-  revenue: number;
-  cogs: number;
-  grossProfit: number;
-  expenses: { name: string; amount: number }[];
-  totalExpenses: number;
-  netProfit: number;
+// Data statis
+const reportData = {
+    "revenue": 15850000,
+    "cogs": 10250000,
+    "grossProfit": 5600000,
+    "expenses": [
+      { "name": "Beban Gaji", "amount": 2500000 },
+      { "name": "Beban Sewa", "amount": 1000000 },
+      { "name": "Beban Listrik", "amount": 350000 }
+    ],
+    "totalExpenses": 3850000,
+    "netProfit": 1750000
+};
+
+const date = {
+    from: new Date("2024-07-01"),
+    to: new Date("2024-07-31"),
 };
 
 export default function ProfitLossPage() {
-  const [date, setDate] = React.useState<DateRange | undefined>({
-    from: subDays(new Date(), 29),
-    to: new Date(),
-  });
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [reportData, setReportData] = React.useState<ReportData | null>(null);
-  const { toast } = useToast();
-  const [isExportDialogOpen, setIsExportDialogOpen] = React.useState(false);
-
-  const handleGenerateReport = async () => {
-    if (!date?.from || !date?.to) {
-      toast({
-        title: "Error",
-        description: "Silakan pilih rentang tanggal.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsLoading(true);
-    setReportData(null);
-    
-    // Set time to beginning and end of day
-    const fromDate = new Date(date.from);
-    fromDate.setHours(0, 0, 0, 0);
-    const toDate = new Date(date.to);
-    toDate.setHours(23, 59, 59, 999);
-
-
-    try {
-      const from = Timestamp.fromDate(fromDate);
-      const to = Timestamp.fromDate(toDate);
-
-      // Fetch Sales
-      const salesQuery = query(collection(db, "sales"), where("date", ">=", from), where("date", "<=", to));
-      const salesSnapshot = await getDocs(salesQuery);
-      const salesData = salesSnapshot.docs.map(doc => doc.data() as Sale);
-
-      // Fetch Expenses from cashTransactions
-      const expensesQuery = query(
-          collection(db, "cashTransactions"), 
-          where("type", "==", "expense"),
-          where("date", ">=", from), 
-          where("date", "<=", to)
-      );
-      const expensesSnapshot = await getDocs(expensesQuery);
-      const expensesData = expensesSnapshot.docs.map(doc => doc.data() as CashTransaction);
-
-      // Calculate Metrics
-      const revenue = salesData.reduce((acc, sale) => acc + sale.total, 0);
-      
-      let cogs = 0;
-      const productPurchasePrices: { [key: string]: number } = {};
-
-      for (const sale of salesData) {
-          for (const item of sale.items) {
-            if(!productPurchasePrices[item.productId]) {
-                try {
-                    const productDoc = await getDoc(doc(db, "products", item.productId));
-                    if(productDoc.exists()) {
-                        productPurchasePrices[item.productId] = productDoc.data().purchasePrice || 0;
-                    }
-                } catch (e) {
-                    console.warn(`Could not fetch product ${item.productId} for COGS calculation.`)
-                    productPurchasePrices[item.productId] = 0;
-                }
-            }
-            cogs += (productPurchasePrices[item.productId] || 0) * item.quantity;
-          }
-      }
-
-      const grossProfit = revenue - cogs;
-
-      const groupedExpenses: { [key:string]: number } = {};
-      expensesData.forEach(expense => {
-          const name = expense.linkedAccountName || 'Beban Lain-lain';
-          if(groupedExpenses[name]) {
-              groupedExpenses[name] += expense.amount;
-          } else {
-              groupedExpenses[name] = expense.amount;
-          }
-      });
-      const expenseList = Object.entries(groupedExpenses).map(([name, amount]) => ({name, amount}));
-
-      const totalExpenses = expensesData.reduce((acc, expense) => acc + expense.amount, 0);
-      const netProfit = grossProfit - totalExpenses;
-
-      setReportData({
-        revenue,
-        cogs,
-        grossProfit,
-        expenses: expenseList,
-        totalExpenses,
-        netProfit,
-      });
-
-    } catch (error) {
-      console.error("Error generating report: ", error);
-      toast({
-        title: "Error",
-        description: "Gagal membuat laporan.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const formatCurrency = (amount: number) => `Rp ${amount.toLocaleString("id-ID")}`;
-  
-  const generatePlainTextReport = () => {
-    if (!reportData || !date?.from || !date?.to) return "";
-
-    let text = `Laporan Laba Rugi\n`;
-    text += `Periode: ${format(date.from, "d MMM yyyy", { locale: id })} - ${format(date.to, "d MMM yyyy", { locale: id })}\n\n`;
-
-    text += `Pendapatan\n`;
-    text += `  Total Penjualan: ${formatCurrency(reportData.revenue)}\n\n`;
-
-    text += `Harga Pokok Penjualan (HPP)\n`;
-    text += `  Total HPP: (${formatCurrency(reportData.cogs)})\n\n`;
-
-    text += `LABA KOTOR: ${formatCurrency(reportData.grossProfit)}\n\n`;
-
-    text += `Beban Operasional\n`;
-    if(reportData.expenses.length > 0) {
-        reportData.expenses.forEach(expense => {
-            text += `  ${expense.name}: (${formatCurrency(expense.amount)})\n`;
-        });
-    } else {
-        text += `  Tidak ada beban operasional: (Rp 0)\n`;
-    }
-    text += `  Total Beban: (${formatCurrency(reportData.totalExpenses)})\n\n`;
-    
-    text += `LABA BERSIH: ${formatCurrency(reportData.netProfit)}`;
-
-    return text;
-  };
-
 
   return (
     <div className="grid gap-6">
-      <Dialog open={isExportDialogOpen} onOpenChange={setIsExportDialogOpen}>
-          <DialogContent>
-              <DialogHeader>
-                  <DialogTitle>Export Laporan Laba Rugi</DialogTitle>
-                  <DialogDescription>Salin teks di bawah ini dan tempel ke spreadsheet atau editor teks Anda.</DialogDescription>
-              </DialogHeader>
-              <pre className="mt-2 w-full whitespace-pre-wrap rounded-md bg-muted p-4 text-sm font-mono">
-                  {generatePlainTextReport()}
-              </pre>
-          </DialogContent>
-      </Dialog>
       <Card>
         <CardHeader>
           <CardTitle>Laporan Laba Rugi</CardTitle>
@@ -238,6 +68,7 @@ export default function ProfitLossPage() {
                       "w-full sm:w-[300px] justify-start text-left font-normal",
                       !date && "text-muted-foreground"
                     )}
+                    disabled
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
                     {date?.from ? (
@@ -258,19 +89,16 @@ export default function ProfitLossPage() {
                   <Calendar
                     initialFocus
                     mode="range"
-                    defaultMonth={date?.from}
-                    selected={date}
-                    onSelect={setDate}
                     numberOfMonths={2}
                     locale={id}
                   />
                 </PopoverContent>
               </Popover>
             </div>
-            <Button onClick={handleGenerateReport} disabled={isLoading}>
-              {isLoading ? "Membuat..." : "Buat Laporan"}
+            <Button disabled>
+              Buat Laporan
             </Button>
-            <Button variant="outline" disabled={!reportData} onClick={() => setIsExportDialogOpen(true)}>
+            <Button variant="outline" disabled>
                 <Download className="mr-2 h-4 w-4" />
                 Export
             </Button>
@@ -278,14 +106,6 @@ export default function ProfitLossPage() {
         </CardContent>
       </Card>
 
-      {isLoading && (
-        <Card>
-          <CardContent className="p-6">
-            <Skeleton className="h-96 w-full" />
-          </CardContent>
-        </Card>
-      )}
-      
       {reportData && (
           <Card>
             <CardHeader>
@@ -348,7 +168,7 @@ export default function ProfitLossPage() {
           </Card>
       )}
 
-      {!isLoading && !reportData && (
+      {!reportData && (
          <Card className="flex flex-col items-center justify-center gap-4 p-10 text-center">
             <FileText className="h-16 w-16 text-muted-foreground" />
             <h3 className="text-xl font-semibold">Pilih Periode Laporan</h3>
@@ -357,9 +177,6 @@ export default function ProfitLossPage() {
             </p>
         </Card>
       )}
-
     </div>
   );
 }
-
-    

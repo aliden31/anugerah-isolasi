@@ -1,10 +1,4 @@
 
-"use client";
-
-import * as React from "react";
-import { db } from "@/lib/firebase";
-import { collection, getDocs, query, orderBy } from "firebase/firestore";
-
 import {
   Card,
   CardContent,
@@ -21,41 +15,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useToast } from "@/hooks/use-toast";
+import products from "@/lib/data/static/products.json";
 import type { Product } from "@/lib/data";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export default function StockReportPage() {
-  const [products, setProducts] = React.useState<Product[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const { toast } = useToast();
-
-  const fetchProducts = React.useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const q = query(collection(db, "products"), orderBy("name"));
-      const querySnapshot = await getDocs(q);
-      const productsData = querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as Product[];
-      setProducts(productsData);
-    } catch (error) {
-      console.error("Error fetching products:", error);
-      toast({
-        title: "Error",
-        description: "Gagal memuat data produk.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [toast]);
-
-  React.useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
-
   const formatCurrency = (amount: number) => `Rp ${Number(amount || 0).toLocaleString("id-ID")}`;
 
   const totalProducts = products.length;
@@ -82,17 +45,7 @@ export default function StockReportPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading ? (
-              Array.from({ length: 10 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell><Skeleton className="h-4 w-48" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-24 ml-auto" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-32 ml-auto" /></TableCell>
-                </TableRow>
-              ))
-            ) : products.length > 0 ? (
+            {products.length > 0 ? (
               products.map((product) => (
                 <TableRow key={product.id}>
                   <TableCell className="font-medium">{product.name}</TableCell>

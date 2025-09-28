@@ -1,0 +1,27 @@
+
+[
+  {
+    "id": "acc-cash-001",
+    "code": "1-1101",
+    "name": "Kas Kecil",
+    "type": "Kas & Bank",
+    "balance": 1500000,
+    "createdAt": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": "acc-bank-001",
+    "code": "1-1102",
+    "name": "Bank BCA",
+    "type": "Kas & Bank",
+    "balance": 125500000,
+    "createdAt": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": "acc-bank-002",
+    "code": "1-1103",
+    "name": "Bank Mandiri",
+    "type": "Kas & Bank",
+    "balance": 78000000,
+    "createdAt": "2024-01-01T00:00:00Z"
+  }
+]

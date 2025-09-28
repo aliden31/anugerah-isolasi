@@ -1,0 +1,89 @@
+
+[
+    {
+        "id": "coa-1",
+        "code": "1-1101",
+        "name": "Kas Kecil",
+        "type": "Kas & Bank",
+        "balance": 1500000,
+        "createdAt": "2023-01-01T00:00:00.000Z"
+    },
+    {
+        "id": "coa-2",
+        "code": "1-1102",
+        "name": "Bank BCA",
+        "type": "Kas & Bank",
+        "balance": 125500000,
+        "createdAt": "2023-01-01T00:00:00.000Z"
+    },
+    {
+        "id": "coa-3",
+        "code": "1-1201",
+        "name": "Piutang Usaha",
+        "type": "Akun Piutang",
+        "createdAt": "2023-01-01T00:00:00.000Z"
+    },
+    {
+        "id": "coa-4",
+        "code": "1-1301",
+        "name": "Persediaan Barang",
+        "type": "Persediaan",
+        "createdAt": "2023-01-01T00:00:00.000Z"
+    },
+    {
+        "id": "coa-5",
+        "code": "1-2101",
+        "name": "Peralatan Kantor",
+        "type": "Aset Tetap",
+        "createdAt": "2023-01-01T00:00:00.000Z"
+    },
+    {
+        "id": "coa-6",
+        "code": "2-1101",
+        "name": "Hutang Usaha",
+        "type": "Akun Hutang",
+        "createdAt": "2023-01-01T00:00:00.000Z"
+    },
+    {
+        "id": "coa-7",
+        "code": "3-1101",
+        "name": "Modal Disetor",
+        "type": "Ekuitas",
+        "createdAt": "2023-01-01T00:00:00.000Z"
+    },
+    {
+        "id": "coa-8",
+        "code": "4-1101",
+        "name": "Pendapatan Penjualan Produk",
+        "type": "Pendapatan",
+        "createdAt": "2023-01-01T00:00:00.000Z"
+    },
+    {
+        "id": "coa-9",
+        "code": "5-1101",
+        "name": "Harga Pokok Penjualan",
+        "type": "Harga Pokok Penjualan",
+        "createdAt": "2023-01-01T00:00:00.000Z"
+    },
+    {
+        "id": "coa-10",
+        "code": "6-1001",
+        "name": "Beban Gaji",
+        "type": "Beban",
+        "createdAt": "2023-01-01T00:00:00.000Z"
+    },
+    {
+        "id": "coa-11",
+        "code": "6-1002",
+        "name": "Beban Sewa",
+        "type": "Beban",
+        "createdAt": "2023-01-01T00:00:00.000Z"
+    },
+    {
+        "id": "coa-12",
+        "code": "6-1003",
+        "name": "Beban Listrik & Air",
+        "type": "Beban",
+        "createdAt": "2023-01-01T00:00:00.000Z"
+    }
+]

@@ -1,0 +1,21 @@
+
+[
+  {
+    "id": "fsale-1",
+    "productId": "prod-1",
+    "productName": "Isolasi Pipa AC Armaflex 1/2 inch",
+    "originalPrice": 25000,
+    "discountPrice": 19900,
+    "startDate": "2024-07-25T00:00:00.000Z",
+    "endDate": "2024-08-01T23:59:59.000Z"
+  },
+  {
+    "id": "fsale-2",
+    "productId": "prod-3",
+    "productName": "Lem Pipa PVC Isarplas",
+    "originalPrice": 12000,
+    "discountPrice": 9500,
+    "startDate": "2024-07-28T00:00:00.000Z",
+    "endDate": "2024-08-05T23:59:59.000Z"
+  }
+]

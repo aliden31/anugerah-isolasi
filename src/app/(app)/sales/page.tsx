@@ -12,22 +12,8 @@ import {
   Printer,
   ParkingSquare,
   Undo2,
-  Zap,
   Users,
 } from "lucide-react";
-import { db } from "@/lib/firebase";
-import {
-  collection,
-  getDocs,
-  addDoc,
-  serverTimestamp,
-  writeBatch,
-  doc,
-  getDoc,
-  query,
-  where,
-  orderBy,
-} from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -56,72 +42,34 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import type { Product, AppSettings, FlashSale, Customer } from "@/lib/data";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import type { Product, AppSettings, FlashSale, Customer, Sale } from "@/lib/data";
+
+// Data statis
+import productsData from "@/lib/data/static/products.json";
+import customersData from "@/lib/data/static/customers.json";
+import flashSalesData from "@/lib/data/static/flash-sales.json";
 
 type CartItem = Product & { quantity: number; finalPrice: number; originalPrice?: number };
 
 export default function SalesPage() {
-  const [products, setProducts] = React.useState<Product[]>([]);
-  const [customers, setCustomers] = React.useState<Customer[]>([]);
-  const [flashSales, setFlashSales] = React.useState<FlashSale[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
   const [cart, setCart] = React.useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = React.useState("cash");
   const [selectedProductId, setSelectedProductId] = React.useState("");
   const [selectedCustomerId, setSelectedCustomerId] = React.useState("general");
-  const [settings, setSettings] = React.useState<AppSettings>({ ppnRate: 11 });
   const { toast } = useToast();
 
-  const fetchData = React.useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const productsSnapshot = await getDocs(collection(db, "products"));
-      const productsData = productsSnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as Product[];
-      setProducts(productsData);
+  const products = productsData as Product[];
+  const customers = customersData as Customer[];
+  
+  const now = new Date();
+  const flashSales = (flashSalesData as any[]).map(fs => ({
+      ...fs,
+      startDate: new Date(fs.startDate),
+      endDate: new Date(fs.endDate),
+  })).filter(fs => fs.startDate <= now && fs.endDate >= now);
 
-      const customersSnapshot = await getDocs(query(collection(db, "customers"), orderBy("name")));
-      const customersData = customersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as Customer);
-      setCustomers(customersData);
-
-      const now = new Date();
-      const flashSalesQuery = query(collection(db, "flashSales"), where("endDate", ">=", now));
-      const flashSalesSnapshot = await getDocs(flashSalesQuery);
-      const flashSalesData = flashSalesSnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          id: doc.id,
-          ...data,
-          startDate: data.startDate.toDate(),
-          endDate: data.endDate.toDate(),
-        } as FlashSale
-      }).filter(fs => fs.startDate <= now);
-      setFlashSales(flashSalesData);
-
-      const settingsDoc = await getDoc(doc(db, "settings", "main"));
-      if (settingsDoc.exists()) {
-        setSettings(settingsDoc.data() as AppSettings);
-      }
-
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      toast({
-        title: "Error",
-        description: "Gagal memuat data produk, pelanggan, atau promosi.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [toast]);
-
-  React.useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const settings: AppSettings = { ppnRate: 11 };
 
   const handleAddToCart = (productId: string) => {
     if (!productId) return;
@@ -203,58 +151,11 @@ export default function SalesPage() {
   const processPayment = async () => {
     if (cart.length === 0) return;
     
-    try {
-        const batch = writeBatch(db);
-
-        const saleItems = cart.map(item => {
-            const productRef = doc(db, "products", item.id);
-            batch.update(productRef, { stock: item.stock - item.quantity });
-            return {
-                productId: item.id,
-                productName: item.name,
-                quantity: item.quantity,
-                sellingPrice: item.finalPrice,
-                originalPrice: item.originalPrice,
-            }
-        });
-        
-        const customerId = selectedCustomerId === 'general' ? null : selectedCustomerId;
-        const customerName = selectedCustomerId === 'general' 
-            ? 'Pelanggan Umum' 
-            : customers.find(c => c.id === selectedCustomerId)?.name;
-
-        const salesRef = collection(db, "sales");
-        addDoc(salesRef, {
-            items: saleItems,
-            subtotal,
-            discount,
-            tax,
-            total,
-            paymentMethod,
-            customerId: customerId,
-            customerName: customerName,
-            date: serverTimestamp()
-        });
-        
-        await batch.commit();
-
-        toast({
-            title: "Transaksi Berhasil",
-            description: "Pembayaran telah berhasil diproses.",
-        });
-        setCart([]);
-        setSelectedCustomerId("general");
-        fetchData(); 
-    } catch (error) {
-        console.error("Error processing payment: ", error);
-        toast({
-            title: "Error Transaksi",
-            description: "Terjadi kesalahan saat memproses pembayaran.",
-            variant: "destructive",
-        });
-    }
+    toast({
+        title: "Mode Statis",
+        description: "Fungsionalitas pembayaran dinonaktifkan dalam mode statis.",
+    });
   };
-
 
   return (
     <div className="grid gap-4 md:grid-cols-3 md:gap-8">
@@ -270,7 +171,6 @@ export default function SalesPage() {
              <div className="grid md:grid-cols-2 gap-4 mb-4">
                <div className="grid gap-2">
                 <Label htmlFor="customer-select">Pelanggan</Label>
-                {isLoading ? <Skeleton className="h-10 w-full" /> : (
                     <Select onValueChange={setSelectedCustomerId} value={selectedCustomerId}>
                         <SelectTrigger id="customer-select">
                             <SelectValue placeholder="Pilih pelanggan..." />
@@ -288,11 +188,9 @@ export default function SalesPage() {
                             ))}
                         </SelectContent>
                     </Select>
-                )}
                </div>
                <div className="grid gap-2">
                 <Label htmlFor="product-select">Tambah Produk</Label>
-                {isLoading ? <Skeleton className="h-10 w-full" /> : (
                     <Select onValueChange={handleAddToCart} value={selectedProductId}>
                         <SelectTrigger id="product-select">
                         <SelectValue placeholder="Cari atau pilih produk..." />
@@ -305,7 +203,6 @@ export default function SalesPage() {
                         ))}
                         </SelectContent>
                     </Select>
-                )}
                </div>
             </div>
             <Card>
@@ -482,5 +379,3 @@ export default function SalesPage() {
     </div>
   );
 }
-
-    

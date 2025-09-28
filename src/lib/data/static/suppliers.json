@@ -1,0 +1,24 @@
+
+[
+    {
+        "id": "supp-1",
+        "name": "PT. Sumber Isolasi Nusantara",
+        "phone": "021-555-1111",
+        "email": "sales@sumberisolasi.co.id",
+        "address": "Kawasan Industri Cikupa, Tangerang"
+    },
+    {
+        "id": "supp-2",
+        "name": "CV. Jaya Abadi Insulation",
+        "phone": "031-888-2222",
+        "email": "jaya.abadi@gmail.com",
+        "address": "Jl. Rungkut Industri, Surabaya"
+    },
+    {
+        "id": "supp-3",
+        "name": "Distributor Rockwool Indonesia",
+        "phone": "022-777-3333",
+        "email": "info@rockwool-distributor.id",
+        "address": "Jl. Soekarno Hatta, Bandung"
+    }
+]

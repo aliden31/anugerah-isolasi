@@ -1,0 +1,74 @@
+
+[
+  {
+    "id": "sale-001",
+    "items": [
+      { "productId": "prod-1", "productName": "Isolasi Pipa AC Armaflex 1/2 inch", "quantity": 10, "sellingPrice": 25000 },
+      { "productId": "prod-5", "productName": "Aluminium Foil Tape 48mm", "quantity": 5, "sellingPrice": 22000 }
+    ],
+    "subtotal": 360000,
+    "discount": 0,
+    "tax": 39600,
+    "total": 399600,
+    "paymentMethod": "cash",
+    "customerId": "cust-3",
+    "customerName": "Bapak Budi Santoso",
+    "date": { "seconds": 1722240000, "nanoseconds": 0 }
+  },
+  {
+    "id": "sale-002",
+    "items": [
+      { "productId": "prod-2", "productName": "Rockwool Blanket Density 80", "quantity": 5, "sellingPrice": 550000 }
+    ],
+    "subtotal": 2750000,
+    "discount": 0,
+    "tax": 302500,
+    "total": 3052500,
+    "paymentMethod": "transfer",
+    "customerId": "cust-1",
+    "customerName": "PT. Konstruksi Jaya",
+    "date": { "seconds": 1722153600, "nanoseconds": 0 }
+  },
+  {
+    "id": "sale-003",
+    "items": [
+      { "productId": "prod-3", "productName": "Lem Pipa PVC Isarplas", "quantity": 2, "sellingPrice": 9500, "originalPrice": 12000 },
+      { "productId": "prod-4", "productName": "Glasswool Roll 1.2m x 30m", "quantity": 1, "sellingPrice": 375000 }
+    ],
+    "subtotal": 394000,
+    "discount": 0,
+    "tax": 43340,
+    "total": 437340,
+    "paymentMethod": "ewallet",
+    "customerName": "Pelanggan Umum",
+    "date": { "seconds": 1722067200, "nanoseconds": 0 }
+  },
+  {
+    "id": "sale-004",
+    "items": [
+      { "productId": "prod-6", "productName": "Busa Peredam Suara Telur 50x50cm", "quantity": 20, "sellingPrice": 35000 }
+    ],
+    "subtotal": 700000,
+    "discount": 0,
+    "tax": 77000,
+    "total": 777000,
+    "paymentMethod": "cash",
+    "customerId": "cust-2",
+    "customerName": "CV. Interior Indah",
+    "date": { "seconds": 1721980800, "nanoseconds": 0 }
+  },
+  {
+    "id": "sale-005",
+    "items": [
+      { "productId": "prod-1", "productName": "Isolasi Pipa AC Armaflex 1/2 inch", "quantity": 50, "sellingPrice": 25000 }
+    ],
+    "subtotal": 1250000,
+    "discount": 0,
+    "tax": 137500,
+    "total": 1387500,
+    "paymentMethod": "transfer",
+    "customerId": "cust-5",
+    "customerName": "Proyek Gedung Merdeka",
+    "date": { "seconds": 1721894400, "nanoseconds": 0 }
+  }
+]

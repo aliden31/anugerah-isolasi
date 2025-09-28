@@ -1,7 +1,6 @@
 
 "use client";
 
-import * as React from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,41 +14,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "@/lib/firebase";
-import { useToast } from "@/hooks/use-toast";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { toast } = useToast();
-  const [email, setEmail] = React.useState("");
-  const [password, setPassword] = React.useState("");
-  const [isLoading, setIsLoading] = React.useState(false);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    try {
-      await signInWithEmailAndPassword(auth, email, password);
-      toast({
-        title: "Sukses",
-        description: "Login berhasil!",
-      });
-      router.push("/");
-    } catch (error: any) {
-      console.error("Error logging in:", error);
-      let errorMessage = "Terjadi kesalahan saat login.";
-      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-        errorMessage = "Email atau password salah.";
-      }
-      toast({
-        title: "Error Login",
-        description: errorMessage,
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
+    router.push("/");
   };
 
   return (
@@ -86,9 +57,7 @@ export default function LoginPage() {
                 type="email"
                 placeholder="m@example.com"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={isLoading}
+                defaultValue="admin@example.com"
               />
             </div>
             <div className="grid gap-2">
@@ -97,15 +66,13 @@ export default function LoginPage() {
                 id="password" 
                 type="password" 
                 required 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={isLoading}
+                defaultValue="password"
               />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button className="w-full" type="submit" disabled={isLoading}>
-              {isLoading ? "Memproses..." : "Sign in"}
+            <Button className="w-full" type="submit">
+              Sign in
             </Button>
             <div className="text-center text-sm">
               Belum punya akun?{" "}

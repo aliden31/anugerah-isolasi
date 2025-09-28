@@ -1,0 +1,69 @@
+
+[
+    {
+        "id": "prod-1",
+        "name": "Isolasi Pipa AC Armaflex 1/2 inch",
+        "sku": "ISO-ARM-12",
+        "barcode": "8991234567890",
+        "category": "Isolasi",
+        "subcategory": "Pipa AC",
+        "stock": 150,
+        "purchasePrice": 18000,
+        "sellingPrice": 25000
+    },
+    {
+        "id": "prod-2",
+        "name": "Rockwool Blanket Density 80",
+        "sku": "RW-BL-D80",
+        "barcode": "8991234567891",
+        "category": "Isolasi",
+        "subcategory": "Industri",
+        "stock": 45,
+        "purchasePrice": 450000,
+        "sellingPrice": 550000
+    },
+    {
+        "id": "prod-3",
+        "name": "Lem Pipa PVC Isarplas",
+        "sku": "LEM-PVC-ISP",
+        "barcode": "8991234567892",
+        "category": "Aksesoris",
+        "subcategory": "Lem",
+        "stock": 8,
+        "purchasePrice": 8000,
+        "sellingPrice": 12000
+    },
+    {
+        "id": "prod-4",
+        "name": "Glasswool Roll 1.2m x 30m",
+        "sku": "GW-ROLL-1230",
+        "barcode": "8991234567893",
+        "category": "Isolasi",
+        "subcategory": "Atap",
+        "stock": 25,
+        "purchasePrice": 300000,
+        "sellingPrice": 375000
+    },
+    {
+        "id": "prod-5",
+        "name": "Aluminium Foil Tape 48mm",
+        "sku": "TAPE-AL-48",
+        "barcode": "8991234567894",
+        "category": "Aksesoris",
+        "subcategory": "Tape",
+        "stock": 200,
+        "purchasePrice": 15000,
+        "sellingPrice": 22000
+    },
+    {
+        "id": "prod-6",
+        "name": "Busa Peredam Suara Telur 50x50cm",
+        "sku": "BUSA-TLR-50",
+        "barcode": "8991234567895",
+        "category": "Akustik",
+        "subcategory": "Peredam",
+        "stock": 5,
+        "purchasePrice": 25000,
+        "sellingPrice": 35000
+    }
+]

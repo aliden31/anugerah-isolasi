@@ -1,0 +1,38 @@
+
+[
+    {
+        "id": "cust-1",
+        "name": "PT. Konstruksi Jaya",
+        "phone": "081234567890",
+        "email": "kontak@konstruksijaya.com",
+        "address": "Jl. Gatot Subroto No. 12, Jakarta"
+    },
+    {
+        "id": "cust-2",
+        "name": "CV. Interior Indah",
+        "phone": "081122334455",
+        "email": "info@interiorindah.id",
+        "address": "Jl. Ahmad Yani No. 5, Bandung"
+    },
+    {
+        "id": "cust-3",
+        "name": "Bapak Budi Santoso",
+        "phone": "085678901234",
+        "email": "budi.s@example.com",
+        "address": "Jl. Pahlawan No. 3, Surabaya"
+    },
+    {
+        "id": "cust-4",
+        "name": "Ibu Retno Wulandari",
+        "phone": "087711223344",
+        "email": "retno.w@example.com",
+        "address": "Jl. Diponegoro No. 8, Yogyakarta"
+    },
+    {
+        "id": "cust-5",
+        "name": "Proyek Gedung Merdeka",
+        "phone": "021-555-0123",
+        "email": "procurement@gedungmerdeka.com",
+        "address": "Jl. Asia Afrika, Jakarta Pusat"
+    }
+]

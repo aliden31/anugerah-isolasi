@@ -1,17 +1,5 @@
 
-"use client";
-
-import * as React from "react";
 import { X, Plus, Minus } from "lucide-react";
-import { db } from "@/lib/firebase";
-import {
-  collection,
-  getDocs,
-  addDoc,
-  serverTimestamp,
-  writeBatch,
-  doc,
-} from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -38,160 +26,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { useToast } from "@/hooks/use-toast";
-import type { Product, Supplier } from "@/lib/data";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 
-type PurchaseItem = Product & { quantity: number };
+// Data statis
+import products from "@/lib/data/static/products.json";
+import suppliers from "@/lib/data/static/suppliers.json";
 
 export default function PurchasesPage() {
-  const [products, setProducts] = React.useState<Product[]>([]);
-  const [suppliers, setSuppliers] = React.useState<Supplier[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [cart, setCart] = React.useState<PurchaseItem[]>([]);
-  const [selectedSupplierId, setSelectedSupplierId] = React.useState("");
-  const [selectedProductId, setSelectedProductId] = React.useState("");
-  const [notes, setNotes] = React.useState("");
-  const { toast } = useToast();
-
-  const fetchData = React.useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const productsSnapshot = await getDocs(collection(db, "products"));
-      const productsData = productsSnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as Product[];
-      setProducts(productsData);
-
-      const suppliersSnapshot = await getDocs(collection(db, "suppliers"));
-      const suppliersData = suppliersSnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as Supplier[];
-      setSuppliers(suppliersData);
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      toast({
-        title: "Error",
-        description: "Gagal memuat data produk atau supplier.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [toast]);
-
-  React.useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const handleAddToCart = (productId: string) => {
-    if (!productId) return;
-    
-    const product = products.find((p) => p.id === productId);
-    if (!product) return;
-
-    setCart((prevCart) => {
-      const existingItem = prevCart.find((item) => item.id === productId);
-      if (existingItem) {
-        return prevCart.map((item) =>
-          item.id === productId
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      }
-      return [...prevCart, { ...product, quantity: 1 }];
-    });
-    
-    setSelectedProductId("");
-  };
-
-  const updateQuantity = (productId: string, quantity: number) => {
-    if (quantity <= 0) {
-      removeFromCart(productId);
-      return;
-    }
-    setCart((prevCart) =>
-      prevCart.map((item) =>
-        item.id === productId ? { ...item, quantity } : item
-      )
-    );
-  };
-
-  const removeFromCart = (productId: string) => {
-    setCart((prevCart) => prevCart.filter((item) => item.id !== productId));
-  };
-
-  const subtotal = cart.reduce(
-    (acc, item) => acc + item.purchasePrice * item.quantity,
-    0
-  );
-  const total = subtotal;
-
-  const processPurchase = async () => {
-    if (cart.length === 0 || !selectedSupplierId) {
-        toast({
-            title: "Error",
-            description: "Silakan pilih supplier dan tambahkan produk.",
-            variant: "destructive",
-        });
-        return;
-    }
-    
-    const supplier = suppliers.find(s => s.id === selectedSupplierId);
-    if (!supplier) {
-        toast({ title: "Error", description: "Supplier tidak ditemukan.", variant: "destructive" });
-        return;
-    }
-
-    try {
-        const batch = writeBatch(db);
-
-        const purchaseItems = cart.map(item => {
-            const productRef = doc(db, "products", item.id);
-            batch.update(productRef, { stock: item.stock + item.quantity });
-            return {
-                productId: item.id,
-                productName: item.name,
-                quantity: item.quantity,
-                purchasePrice: item.purchasePrice
-            }
-        });
-        
-        const purchasesRef = collection(db, "purchases");
-        addDoc(purchasesRef, {
-            supplierId: supplier.id,
-            supplierName: supplier.name,
-            items: purchaseItems,
-            subtotal,
-            total,
-            date: serverTimestamp(),
-            notes
-        });
-        
-        await batch.commit();
-
-        toast({
-            title: "Pembelian Berhasil",
-            description: "Pembelian telah berhasil dicatat dan stok diperbarui.",
-        });
-        setCart([]);
-        setSelectedSupplierId("");
-        setNotes("");
-        fetchData(); 
-    } catch (error) {
-        console.error("Error processing purchase: ", error);
-        toast({
-            title: "Error Pembelian",
-            description: "Terjadi kesalahan saat memproses pembelian.",
-            variant: "destructive",
-        });
-    }
-  };
-
+  const cart: any[] = [];
+  const total = 0;
 
   return (
     <div className="grid gap-4 md:grid-cols-3 md:gap-8">
@@ -206,37 +49,33 @@ export default function PurchasesPage() {
           <CardContent className="flex flex-col gap-4">
              <div className="grid gap-2">
               <Label htmlFor="supplier-select">Pilih Supplier</Label>
-              {isLoading ? <Skeleton className="h-10 w-full" /> : (
-                <Select onValueChange={setSelectedSupplierId} value={selectedSupplierId}>
-                    <SelectTrigger id="supplier-select">
-                    <SelectValue placeholder="Pilih supplier..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                    {suppliers.map((supplier) => (
-                        <SelectItem key={supplier.id} value={supplier.id}>
-                        {supplier.name}
-                        </SelectItem>
-                    ))}
-                    </SelectContent>
-                </Select>
-              )}
+              <Select disabled>
+                  <SelectTrigger id="supplier-select">
+                  <SelectValue placeholder="Pilih supplier..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                  {suppliers.map((supplier) => (
+                      <SelectItem key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                      </SelectItem>
+                  ))}
+                  </SelectContent>
+              </Select>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="product-select">Tambah Produk</Label>
-              {isLoading ? <Skeleton className="h-10 w-full" /> : (
-                <Select onValueChange={handleAddToCart} value={selectedProductId} disabled={!selectedSupplierId}>
-                    <SelectTrigger id="product-select">
-                    <SelectValue placeholder="Cari atau pilih produk..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                    {products.map((product) => (
-                        <SelectItem key={product.id} value={product.id}>
-                        {product.name} (Stok: {product.stock})
-                        </SelectItem>
-                    ))}
-                    </SelectContent>
-                </Select>
-              )}
+              <Select disabled>
+                  <SelectTrigger id="product-select">
+                  <SelectValue placeholder="Cari atau pilih produk..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                  {products.map((product) => (
+                      <SelectItem key={product.id} value={product.id}>
+                      {product.name} (Stok: {product.stock})
+                      </SelectItem>
+                  ))}
+                  </SelectContent>
+              </Select>
             </div>
             <Card>
               <Table>
@@ -262,30 +101,21 @@ export default function PurchasesPage() {
                               variant="outline"
                               size="icon"
                               className="h-6 w-6"
-                              onClick={() =>
-                                updateQuantity(item.id, item.quantity - 1)
-                              }
+                              disabled
                             >
                               <Minus className="h-4 w-4" />
                             </Button>
                             <Input
                               type="number"
                               value={item.quantity}
-                              onChange={(e) =>
-                                updateQuantity(
-                                  item.id,
-                                  parseInt(e.target.value) || 0
-                                )
-                              }
                               className="h-8 w-14 text-center"
+                              readOnly
                             />
                             <Button
                               variant="outline"
                               size="icon"
                               className="h-6 w-6"
-                              onClick={() =>
-                                updateQuantity(item.id, item.quantity + 1)
-                              }
+                              disabled
                             >
                               <Plus className="h-4 w-4" />
                             </Button>
@@ -304,7 +134,7 @@ export default function PurchasesPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => removeFromCart(item.id)}
+                            disabled
                           >
                             <X className="h-4 w-4 text-muted-foreground" />
                           </Button>
@@ -339,11 +169,11 @@ export default function PurchasesPage() {
             </div>
              <div className="grid gap-2">
                 <Label htmlFor="notes">Catatan (Opsional)</Label>
-                <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Misal: Nomor faktur dari supplier..." />
+                <Textarea id="notes" placeholder="Misal: Nomor faktur dari supplier..." readOnly />
              </div>
           </CardContent>
           <CardFooter>
-             <Button size="lg" className="w-full" disabled={cart.length === 0 || !selectedSupplierId} onClick={processPurchase}>
+             <Button size="lg" className="w-full" disabled>
                 Simpan Pembelian
               </Button>
           </CardFooter>
@@ -352,5 +182,3 @@ export default function PurchasesPage() {
     </div>
   );
 }
-
-    

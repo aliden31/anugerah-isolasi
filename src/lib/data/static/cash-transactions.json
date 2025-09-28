@@ -1,0 +1,63 @@
+
+[
+  {
+    "id": "ctx-001",
+    "type": "expense",
+    "cashBankAccountId": "acc-cash-001",
+    "cashBankAccountName": "Kas Kecil",
+    "linkedAccountId": "acc-expense-001",
+    "linkedAccountName": "Beban Listrik",
+    "date": "2024-07-28T10:00:00Z",
+    "description": "Pembayaran tagihan listrik bulan Juli",
+    "amount": 350000,
+    "createdAt": "2024-07-28T10:00:00Z"
+  },
+  {
+    "id": "ctx-002",
+    "type": "income",
+    "cashBankAccountId": "acc-bank-001",
+    "cashBankAccountName": "Bank BCA",
+    "linkedAccountId": "acc-rev-001",
+    "linkedAccountName": "Pendapatan Jasa",
+    "date": "2024-07-27T15:30:00Z",
+    "description": "Penerimaan pembayaran dari PT. Jaya Abadi",
+    "amount": 5000000,
+    "createdAt": "2024-07-27T15:30:00Z"
+  },
+  {
+    "id": "ctx-003",
+    "type": "expense",
+    "cashBankAccountId": "acc-bank-002",
+    "cashBankAccountName": "Bank Mandiri",
+    "linkedAccountId": "acc-expense-002",
+    "linkedAccountName": "Beban Gaji",
+    "date": "2024-07-25T17:00:00Z",
+    "description": "Pembayaran gaji karyawan periode Juli",
+    "amount": 15000000,
+    "createdAt": "2024-07-25T17:00:00Z"
+  },
+  {
+    "id": "ctx-004",
+    "type": "expense",
+    "cashBankAccountId": "acc-cash-001",
+    "cashBankAccountName": "Kas Kecil",
+    "linkedAccountId": "acc-expense-003",
+    "linkedAccountName": "Beban Transportasi",
+    "date": "2024-07-22T11:00:00Z",
+    "description": "Biaya pengiriman barang ke pelanggan",
+    "amount": 150000,
+    "createdAt": "2024-07-22T11:00:00Z"
+  },
+  {
+    "id": "ctx-005",
+    "type": "income",
+    "cashBankAccountId": "acc-bank-001",
+    "cashBankAccountName": "Bank BCA",
+    "linkedAccountId": "acc-rev-002",
+    "linkedAccountName": "Pendapatan Penjualan",
+    "date": "2024-07-20T09:45:00Z",
+    "description": "Penerimaan dari penjualan tunai",
+    "amount": 2500000,
+    "createdAt": "2024-07-20T09:45:00Z"
+  }
+]
