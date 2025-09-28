@@ -1,9 +1,8 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
-import { getAuth } from "firebase/auth";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+import { getAuth, signInWithCustomToken, signOut as firebaseSignOut } from "firebase/auth";
+import Cookies from 'js-cookie';
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
@@ -15,9 +14,28 @@ const firebaseConfig = {
   appId: "1:884107286183:web:5e971c5b03109866c02d82"
 };
 
+
 // Initialize Firebase
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const db = getFirestore(app);
 const auth = getAuth(app);
 
-export { app, db, auth };
+
+auth.onIdTokenChanged(async (user) => {
+    if (user) {
+        const token = await user.getIdToken();
+        Cookies.set('session', token, { expires: 7 }); // Set cookie for 7 days
+    } else {
+        Cookies.remove('session');
+    }
+});
+
+
+const signOut = async () => {
+    await firebaseSignOut(auth);
+    Cookies.remove('session');
+    window.location.href = '/login';
+};
+
+
+export { app, db, auth, signOut };

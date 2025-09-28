@@ -32,7 +32,6 @@ const navItems = [
   { href: "/expenses", label: "Pengeluaran", icon: CreditCard },
   { href: "/customers", label: "Pelanggan", icon: Users },
   { href: "/flash-sales", label: "Flash Sale", icon: Zap },
-  { href: "/settings", label: "Pengaturan", icon: Settings },
 ];
 
 export function SidebarNav() {
@@ -70,7 +69,7 @@ export function SidebarNav() {
               href={item.href}
               className={cn(
                 "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8",
-                pathname === item.href && "bg-accent text-accent-foreground"
+                (pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href))) && "bg-accent text-accent-foreground"
               )}
             >
               <item.icon className="h-5 w-5" />
@@ -80,6 +79,21 @@ export function SidebarNav() {
           <TooltipContent side="right">{item.label}</TooltipContent>
         </Tooltip>
       ))}
+       <Tooltip>
+          <TooltipTrigger asChild>
+            <Link
+              href="/settings"
+              className={cn(
+                "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8",
+                 pathname === "/settings" && "bg-accent text-accent-foreground"
+              )}
+            >
+              <Settings className="h-5 w-5" />
+              <span className="sr-only">Pengaturan</span>
+            </Link>
+          </TooltipTrigger>
+          <TooltipContent side="right">Pengaturan</TooltipContent>
+        </Tooltip>
     </nav>
   );
 }

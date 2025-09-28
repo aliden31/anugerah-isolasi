@@ -14,6 +14,7 @@ import {
   Users,
   ShoppingBasket,
   History,
+  LogOut,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -38,6 +39,8 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { usePathname } from "next/navigation";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { signOut } from "@/lib/firebase";
+
 
 const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -49,7 +52,6 @@ const navItems = [
     { href: "/expenses", label: "Pengeluaran", icon: CreditCard },
     { href: "/customers", label: "Pelanggan", icon: Users },
     { href: "/flash-sales", label: "Flash Sale", icon: Zap },
-    { href: "/settings", label: "Pengaturan", icon: Settings },
 ];
 
 const avatar = PlaceHolderImages.find((img) => img.id === "user-avatar");
@@ -57,7 +59,7 @@ const avatar = PlaceHolderImages.find((img) => img.id === "user-avatar");
 export function Header() {
   const pathname = usePathname();
   const currentPath = pathname.split("/").filter(p => p);
-  const pageTitle = navItems.find(item => item.href === pathname)?.label || "Dashboard";
+  const pageTitle = navItems.find(item => `/${currentPath[0]}` === item.href)?.label || "Dashboard";
 
 
   return (
@@ -103,6 +105,13 @@ export function Header() {
                     {item.label}
                 </Link>
             ))}
+             <Link
+                href="/settings"
+                className={`flex items-center gap-4 px-2.5 ${pathname === "/settings" ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+                <Settings className="h-5 w-5" />
+                Pengaturan
+            </Link>
           </nav>
         </SheetContent>
       </Sheet>
@@ -152,10 +161,18 @@ export function Header() {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>Settings</DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/settings">
+                <Settings className="mr-2 h-4 w-4" />
+                Settings
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem>Support</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>Logout</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => signOut()}>
+            <LogOut className="mr-2 h-4 w-4" />
+            Logout
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </header>
