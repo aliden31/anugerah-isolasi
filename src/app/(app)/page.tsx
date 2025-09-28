@@ -67,7 +67,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         {isLoading ? (
             <>
                 <Skeleton className="h-28" />
@@ -137,3 +137,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+    

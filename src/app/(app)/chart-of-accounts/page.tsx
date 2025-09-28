@@ -231,7 +231,7 @@ export default function ChartOfAccountsPage() {
     <>
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <CardTitle>Bagan Akun (Chart of Account)</CardTitle>
             <CardDescription>
@@ -379,3 +379,5 @@ export default function ChartOfAccountsPage() {
     </>
   );
 }
+
+    

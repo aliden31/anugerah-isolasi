@@ -79,6 +79,12 @@ export default function SalesHistoryPage() {
     const jsDate = new Date(date.seconds * 1000);
     return format(jsDate, "eeee, d MMMM yyyy, HH:mm", { locale: id });
   };
+
+  const formatShortDate = (date: Sale['date']) => {
+    if (!date || !date.seconds) return 'N/A';
+    const jsDate = new Date(date.seconds * 1000);
+    return format(jsDate, "d/M/yy", { locale: id });
+  };
   
   const formatCurrency = (amount: number) => {
     return `Rp ${Number(amount || 0).toLocaleString("id-ID")}`;
@@ -114,24 +120,24 @@ export default function SalesHistoryPage() {
       <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>ID Penjualan</TableHead>
+              <TableHead className="hidden md:table-cell">ID Penjualan</TableHead>
               <TableHead>Tanggal</TableHead>
               <TableHead>Pelanggan</TableHead>
               <TableHead>Total</TableHead>
-              <TableHead>Metode Pembayaran</TableHead>
-              <TableHead>Jumlah Item</TableHead>
+              <TableHead className="hidden sm:table-cell">Metode</TableHead>
+              <TableHead className="hidden sm:table-cell">Item</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               Array.from({ length: 10 }).map((_, i) => (
                 <TableRow key={i}>
-                  <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+                  <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-32" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                  <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-16" /></TableCell>
                 </TableRow>
               ))
             ) : sales.length > 0 ? (
@@ -139,19 +145,19 @@ export default function SalesHistoryPage() {
                 <Dialog key={sale.id}>
                     <DialogTrigger asChild>
                         <TableRow className="cursor-pointer">
-                             <TableCell className="font-mono">{sale.id}</TableCell>
-                            <TableCell className="font-medium">{formatDate(sale.date)}</TableCell>
-                            <TableCell>{sale.customerName || "Pelanggan Umum"}</TableCell>
+                             <TableCell className="font-mono hidden md:table-cell">{sale.id}</TableCell>
+                            <TableCell className="font-medium">{formatShortDate(sale.date)}</TableCell>
+                            <TableCell>{sale.customerName || "Umum"}</TableCell>
                             <TableCell>{formatCurrency(sale.total)}</TableCell>
-                            <TableCell><Badge variant="secondary">{getPaymentMethodLabel(sale.paymentMethod)}</Badge></TableCell>
-                            <TableCell>{sale.items.length}</TableCell>
+                            <TableCell className="hidden sm:table-cell"><Badge variant="secondary">{getPaymentMethodLabel(sale.paymentMethod)}</Badge></TableCell>
+                            <TableCell className="hidden sm:table-cell">{sale.items.length}</TableCell>
                         </TableRow>
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-md">
                         <DialogHeader>
                             <DialogTitle>Detail Transaksi</DialogTitle>
                             <div className="flex items-center gap-2">
-                                <DialogDescription>
+                                <DialogDescription className="truncate">
                                     ID: {sale.id}
                                 </DialogDescription>
                                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => copyToClipboard(sale.id)}>
@@ -215,3 +221,5 @@ export default function SalesHistoryPage() {
     </Card>
   );
 }
+
+    

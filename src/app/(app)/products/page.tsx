@@ -323,14 +323,14 @@ export default function ProductsPage() {
     <>
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <CardTitle>Produk</CardTitle>
             <CardDescription>
               Kelola produk Anda dan lihat kinerja penjualan.
             </CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center flex-wrap gap-2">
              <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
               <DialogTrigger asChild>
                 <Button size="sm" variant="outline" className="h-8 gap-1">
@@ -421,9 +421,9 @@ export default function ProductsPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Nama Produk</TableHead>
-              <TableHead>SKU</TableHead>
-              <TableHead>Barcode</TableHead>
-              <TableHead>Kategori</TableHead>
+              <TableHead className="hidden md:table-cell">SKU</TableHead>
+              <TableHead className="hidden lg:table-cell">Barcode</TableHead>
+              <TableHead className="hidden sm:table-cell">Kategori</TableHead>
               <TableHead>Stok</TableHead>
               <TableHead>Harga Jual</TableHead>
               <TableHead>
@@ -436,9 +436,9 @@ export default function ProductsPage() {
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
                   <TableCell><Skeleton className="h-4 w-3/4" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
+                  <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-1/2" /></TableCell>
+                  <TableCell className="hidden lg:table-cell"><Skeleton className="h-4 w-1/2" /></TableCell>
+                  <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-1/2" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
                   <TableCell><Skeleton className="h-8 w-8" /></TableCell>
@@ -455,9 +455,9 @@ export default function ProductsPage() {
                       {product.name}
                     </button>
                   </TableCell>
-                  <TableCell>{product.sku || '-'}</TableCell>
-                  <TableCell>{product.barcode || '-'}</TableCell>
-                  <TableCell>{product.category || '-'}</TableCell>
+                  <TableCell className="hidden md:table-cell">{product.sku || '-'}</TableCell>
+                  <TableCell className="hidden lg:table-cell">{product.barcode || '-'}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{product.category || '-'}</TableCell>
                   <TableCell>{product.stock}</TableCell>
                   <TableCell>Rp {product.sellingPrice.toLocaleString("id-ID")}</TableCell>
                   <TableCell>
@@ -560,3 +560,5 @@ export default function ProductsPage() {
     </>
   );
 }
+
+    

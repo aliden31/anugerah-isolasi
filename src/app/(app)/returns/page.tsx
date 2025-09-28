@@ -221,17 +221,17 @@ export default function ReturnsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Produk</TableHead>
-                    <TableHead>Harga Satuan</TableHead>
-                    <TableHead>Kuantitas Dibeli</TableHead>
-                    <TableHead className="w-[200px]">Kuantitas Retur</TableHead>
+                    <TableHead className="hidden sm:table-cell">Harga Satuan</TableHead>
+                    <TableHead className="hidden sm:table-cell">Kuantitas Dibeli</TableHead>
+                    <TableHead className="w-[150px] sm:w-[200px]">Kuantitas Retur</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {returnCart.map((item) => (
                       <TableRow key={item.productId}>
                         <TableCell className="font-medium">{item.productName}</TableCell>
-                        <TableCell>Rp {item.sellingPrice.toLocaleString("id-ID")}</TableCell>
-                        <TableCell>{item.quantity}</TableCell>
+                        <TableCell className="hidden sm:table-cell">Rp {item.sellingPrice.toLocaleString("id-ID")}</TableCell>
+                        <TableCell className="hidden sm:table-cell">{item.quantity}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
                               <Button
@@ -292,3 +292,5 @@ export default function ReturnsPage() {
     </div>
   );
 }
+
+    

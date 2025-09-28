@@ -225,7 +225,7 @@ export default function FlashSalesPage() {
     <>
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <CardTitle>Manajemen Flash Sale</CardTitle>
             <CardDescription>
@@ -303,10 +303,10 @@ export default function FlashSalesPage() {
                 <TableHeader>
                     <TableRow>
                     <TableHead>Produk</TableHead>
-                    <TableHead>Harga Asli</TableHead>
+                    <TableHead className="hidden sm:table-cell">Harga Asli</TableHead>
                     <TableHead>Harga Diskon</TableHead>
-                    <TableHead>Mulai</TableHead>
-                    <TableHead>Selesai</TableHead>
+                    <TableHead className="hidden md:table-cell">Mulai</TableHead>
+                    <TableHead className="hidden md:table-cell">Selesai</TableHead>
                     <TableHead>
                         <span className="sr-only">Actions</span>
                     </TableHead>
@@ -316,10 +316,10 @@ export default function FlashSalesPage() {
                     {flashSales.map(sale => (
                         <TableRow key={sale.id}>
                             <TableCell className="font-medium">{sale.productName}</TableCell>
-                            <TableCell className="line-through text-muted-foreground">{formatCurrency(sale.originalPrice)}</TableCell>
+                            <TableCell className="hidden sm:table-cell line-through text-muted-foreground">{formatCurrency(sale.originalPrice)}</TableCell>
                             <TableCell className="font-semibold text-destructive">{formatCurrency(sale.discountPrice)}</TableCell>
-                            <TableCell>{formatDate(sale.startDate)}</TableCell>
-                            <TableCell>{formatDate(sale.endDate)}</TableCell>
+                            <TableCell className="hidden md:table-cell">{formatDate(sale.startDate)}</TableCell>
+                            <TableCell className="hidden md:table-cell">{formatDate(sale.endDate)}</TableCell>
                             <TableCell>
                                 <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
@@ -373,5 +373,7 @@ export default function FlashSalesPage() {
     </>
   );
 }
+
+    
 
     

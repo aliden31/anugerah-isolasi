@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -226,7 +227,7 @@ export default function ProfitLossPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-col sm:flex-row flex-wrap items-center gap-4">
             <div className={cn("grid gap-2")}>
               <Popover>
                 <PopoverTrigger asChild>
@@ -234,7 +235,7 @@ export default function ProfitLossPage() {
                     id="date"
                     variant={"outline"}
                     className={cn(
-                      "w-[300px] justify-start text-left font-normal",
+                      "w-full sm:w-[300px] justify-start text-left font-normal",
                       !date && "text-muted-foreground"
                     )}
                   >
@@ -360,3 +361,5 @@ export default function ProfitLossPage() {
     </div>
   );
 }
+
+    

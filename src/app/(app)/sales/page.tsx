@@ -313,9 +313,9 @@ export default function SalesPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Produk</TableHead>
-                    <TableHead className="w-[150px]">Kuantitas</TableHead>
+                    <TableHead className="w-[120px] sm:w-[150px]">Kuantitas</TableHead>
                     <TableHead className="text-right">Harga</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead className="text-right hidden sm:table-cell">Total</TableHead>
                     <TableHead className="w-[40px]"></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -328,7 +328,7 @@ export default function SalesPage() {
                           {item.originalPrice && <Badge variant="destructive" className="ml-2">Sale</Badge>}
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1 sm:gap-2">
                             <Button
                               variant="outline"
                               size="icon"
@@ -348,7 +348,7 @@ export default function SalesPage() {
                                   parseInt(e.target.value) || 0
                                 )
                               }
-                              className="h-8 w-14 text-center"
+                              className="h-8 w-12 sm:w-14 text-center px-1"
                               max={item.stock}
                             />
                             <Button
@@ -372,7 +372,7 @@ export default function SalesPage() {
                           )}
                           Rp {item.finalPrice.toLocaleString("id-ID")}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right hidden sm:table-cell">
                           Rp{" "}
                           {(item.finalPrice * item.quantity).toLocaleString(
                             "id-ID"
@@ -482,3 +482,5 @@ export default function SalesPage() {
     </div>
   );
 }
+
+    

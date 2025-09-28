@@ -232,7 +232,7 @@ export default function CustomersPage() {
     <>
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <CardTitle>Pelanggan</CardTitle>
             <CardDescription>
@@ -254,8 +254,8 @@ export default function CustomersPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Nama</TableHead>
-              <TableHead>Telepon</TableHead>
-              <TableHead>Email</TableHead>
+              <TableHead className="hidden sm:table-cell">Telepon</TableHead>
+              <TableHead className="hidden md:table-cell">Email</TableHead>
               <TableHead>
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -266,8 +266,8 @@ export default function CustomersPage() {
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
                   <TableCell><Skeleton className="h-4 w-3/4" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
+                  <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-1/2" /></TableCell>
+                  <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-1/2" /></TableCell>
                   <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                 </TableRow>
               ))
@@ -277,8 +277,8 @@ export default function CustomersPage() {
                   <TableCell className="font-medium">
                      {customer.name}
                   </TableCell>
-                  <TableCell>{customer.phone || '-'}</TableCell>
-                  <TableCell>{customer.email || '-'}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{customer.phone || '-'}</TableCell>
+                  <TableCell className="hidden md:table-cell">{customer.email || '-'}</TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -413,3 +413,5 @@ export default function CustomersPage() {
 }
 
 
+
+    

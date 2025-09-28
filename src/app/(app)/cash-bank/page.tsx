@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -296,7 +297,7 @@ export default function CashBankPage() {
         
         <Card>
             <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
                     <CardTitle>Kas & Bank</CardTitle>
                     <CardDescription>Kelola semua akun kas dan bank Anda.</CardDescription>
@@ -357,9 +358,9 @@ export default function CashBankPage() {
                     <TableHeader>
                         <TableRow>
                             <TableHead>Tanggal</TableHead>
-                            <TableHead>Akun Kas/Bank</TableHead>
+                            <TableHead className="hidden sm:table-cell">Akun Kas/Bank</TableHead>
                             <TableHead>Deskripsi</TableHead>
-                            <TableHead>Tipe</TableHead>
+                            <TableHead className="hidden md:table-cell">Tipe</TableHead>
                             <TableHead className="text-right">Jumlah</TableHead>
                             <TableHead><span className="sr-only">Actions</span></TableHead>
                         </TableRow>
@@ -368,19 +369,19 @@ export default function CashBankPage() {
                         {isLoading ? Array.from({ length: 5 }).map((_, i) => (
                             <TableRow key={i}>
                                 <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                                <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                                <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-32" /></TableCell>
                                 <TableCell><Skeleton className="h-4 w-48" /></TableCell>
-                                <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                                <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-20" /></TableCell>
                                 <TableCell><Skeleton className="h-4 w-28 ml-auto" /></TableCell>
                                 <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                             </TableRow>
                         )) : transactions.length > 0 ? transactions.map((tx) => (
                             <TableRow key={tx.id}>
                                 <TableCell>{formatDate(tx.date)}</TableCell>
-                                <TableCell>{tx.cashBankAccountName}</TableCell>
+                                <TableCell className="hidden sm:table-cell">{tx.cashBankAccountName}</TableCell>
                                 <TableCell>{tx.description}</TableCell>
-                                <TableCell>
-                                    <span className={`px-2 py-1 text-xs rounded-full ${tx.type === 'income' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                <TableCell className="hidden md:table-cell">
+                                    <span className={`px-2 py-1 text-xs rounded-full ${tx.type === 'income' ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300' : 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300'}`}>
                                         {tx.type === 'income' ? 'Penerimaan' : 'Pengeluaran'}
                                     </span>
                                 </TableCell>
@@ -432,5 +433,7 @@ export default function CashBankPage() {
     </div>
   );
 }
+
+    
 
     
